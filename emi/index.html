@@ -442,6 +442,354 @@
   .wprint { fill: #9aa4d6; animation: wfade 7s ease-in forwards; }
   @keyframes wfade { from { opacity: .55; } to { opacity: 0; } }
 
+  /* ---- December: the advent house ----
+     The windows are HTML so they can swing open in 3D; what's behind them is
+     SVG. Everything is measured in --u (one window), set by JS to fit. */
+  body[data-view="cal"] .game, body[data-view="game"] .advent { display: none; }
+  .advent { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 980px; display: flex; flex-direction: column; gap: 10px; }
+  /* Opacity only: a transform here would skew the layout measurements. */
+  .advent, .game { animation: viewIn .4s ease both; }
+  @keyframes viewIn { from { opacity: 0; } }
+  .cal-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
+  .cal {
+    --u: 60px;
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: calc(var(--u) * 6.24);
+    height: calc(var(--u) * 8.04);
+    transform: translateX(-50%);
+    pointer-events: auto;
+  }
+  .cal-roof, .cal-base { position: absolute; z-index: 1; overflow: visible; pointer-events: none; }
+  .cal-roof { left: calc(var(--u) * -.28); top: 0; width: calc(var(--u) * 6.8); height: calc(var(--u) * 1.7); }
+  .cal-base { left: calc(var(--u) * -.5); bottom: calc(var(--u) * -.14); width: calc(var(--u) * 7.24); height: calc(var(--u) * .62); }
+  .cal-wall {
+    position: absolute;
+    inset: calc(var(--u) * 1.5) 0 calc(var(--u) * .3);
+    display: grid;
+    grid-template: repeat(5, 1fr) / repeat(5, 1fr);
+    gap: calc(var(--u) * .16);
+    padding: calc(var(--u) * .3);
+    background:
+      repeating-linear-gradient(180deg, transparent 0 calc(var(--u) * .5 - 2px), rgba(105, 58, 34, .3) 0 calc(var(--u) * .5)),
+      linear-gradient(180deg, #c58758, #a96c45);
+    box-shadow: inset calc(var(--u) * .1) 0 #8e5a3b, inset calc(var(--u) * -.1) 0 #8e5a3b, 0 calc(var(--u) * .25) calc(var(--u) * .6) rgba(6, 8, 36, .5);
+  }
+  .door {
+    position: relative;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--u) * .14);
+    background: #23274f;
+    perspective: calc(var(--u) * 5);
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 0 0 calc(var(--u) * .055) #f1e6d2, 0 calc(var(--u) * .08) 0 calc(var(--u) * .055) rgba(84, 46, 26, .45);
+  }
+  .door::after { /* snow on the sill */
+    content: "";
+    position: absolute;
+    left: calc(var(--u) * -.1);
+    right: calc(var(--u) * -.1);
+    bottom: calc(var(--u) * -.12);
+    height: calc(var(--u) * .13);
+    border-radius: 99px;
+    background: #f3f6fd;
+    pointer-events: none;
+  }
+  .door:focus-visible { outline: 2px solid var(--warm); outline-offset: calc(var(--u) * .1); }
+  .d-in, .d-leaf, .d-leaf > span { position: absolute; inset: 0; border-radius: inherit; }
+  .d-in { overflow: hidden; opacity: 0; background: radial-gradient(120% 95% at 50% 22%, #ffeccb, #f8cd8e 58%, #eaa860); transition: opacity .25s ease; }
+  .d-in svg { display: block; width: 100%; height: 100%; }
+  .d-tag {
+    position: absolute;
+    left: calc(var(--u) * .05);
+    top: calc(var(--u) * .05);
+    min-width: calc(var(--u) * .3);
+    padding: 0 calc(var(--u) * .05);
+    border-radius: 99px;
+    background: rgba(255, 248, 236, .9);
+    color: #8a4a2c;
+    font: 800 calc(var(--u) * .18)/1.4 var(--sans);
+    text-align: center;
+    opacity: 0;
+    transition: opacity .4s ease .8s;
+  }
+  .d-leaf { transform-origin: 0 50%; transform-style: preserve-3d; transition: transform .95s cubic-bezier(.3, .75, .2, 1), opacity .35s ease .7s; }
+  .d-leaf > span { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .d-leaf .f {
+    display: grid;
+    place-items: center;
+    background: var(--c);
+    color: var(--n);
+    outline: 1.5px dashed var(--d);
+    outline-offset: calc(var(--u) * -.09);
+    font: 600 calc(var(--u) * .42)/1 var(--serif);
+    font-variation-settings: "SOFT" 100, "opsz" 72;
+  }
+  .d-leaf .b { transform: rotateY(180deg); background: #eadbc0; }
+  .door.open .d-in, .door.open .d-tag { opacity: 1; }
+  .door.open .d-leaf { transform: rotateY(-112deg); opacity: 0; pointer-events: none; }
+  .cal:not(.ready) .d-leaf, .cal:not(.ready) .d-in, .cal:not(.ready) .d-tag { transition: none; }
+  .door.locked .f { filter: brightness(.82) saturate(.8); }
+  .door.missed .f::after { /* frost: a door from a day that slipped by */
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(150deg, rgba(238, 245, 255, .75), rgba(238, 245, 255, 0) 55%);
+  }
+  .door.today {
+    z-index: 1;
+    box-shadow: 0 0 0 calc(var(--u) * .055) #fff3d6, 0 0 calc(var(--u) * .3) calc(var(--u) * .07) rgba(255, 206, 130, .6);
+    animation: doorGlow 1.8s ease-in-out infinite;
+  }
+  .door.today:not(.open) .d-leaf { animation: knock 3.6s ease-in-out infinite; }
+  @keyframes doorGlow {
+    50% { box-shadow: 0 0 0 calc(var(--u) * .055) #fff3d6, 0 0 calc(var(--u) * .5) calc(var(--u) * .12) rgba(255, 206, 130, .85); }
+  }
+  @keyframes knock {
+    0%, 84%, 100% { transform: none; }
+    88% { transform: rotateY(-16deg); }
+    92% { transform: rotateY(-3deg); }
+    95% { transform: rotateY(-10deg); }
+  }
+  .door.nope { animation: nope .45s ease; transform-origin: 50% 100%; }
+  .door[data-day="23"] .f::before {
+    content: "♥";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--u) * .1);
+    font-size: calc(var(--u) * .2);
+    line-height: 1;
+    text-align: center;
+  }
+  .door.front { border-radius: calc(var(--u) * .5) calc(var(--u) * .5) calc(var(--u) * .06) calc(var(--u) * .06); }
+  .door.front::after { display: none; }
+  .door.front .f { background: linear-gradient(180deg, #7c4c39, #5d372a); outline: none; }
+  .door.front .f svg { width: 100%; height: 100%; }
+  .bulb { animation: bulb var(--d, 2.6s) ease-in-out infinite; }
+  @keyframes bulb { 50% { opacity: .4; } }
+  .attic-glow, .attic-flame { opacity: 0; transition: opacity .8s ease; }
+  .cal.lit .attic-glow, .cal.lit .attic-flame { opacity: 1; }
+
+  .hbtn { position: relative; }
+  .hbtn .dot { position: absolute; top: 1px; right: 1px; width: 11px; height: 11px; border-radius: 50%; background: #ff6f7f; box-shadow: 0 0 0 2px #1b2152; }
+  .hbtn .dot[hidden] { display: none; }
+  @media (max-width: 389px) { .game .hud-kit { display: none; } }
+
+  /* The streak: a little flame, top right. */
+  .streak {
+    position: fixed;
+    z-index: 5;
+    top: calc(var(--sat) + 12px);
+    right: calc(var(--sar) + 12px);
+    height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 13px 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    font: 800 16px var(--sans);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .streak[hidden] { display: none; }
+  .streak:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .streak svg { width: 21px; height: 21px; overflow: visible; }
+  .streak .fl-o { fill: #ff9a42; transition: fill .4s ease; }
+  .streak .fl-i { fill: #ffe28c; transition: fill .4s ease; }
+  .streak.wait .fl-o, .streak.out .fl-o { fill: #7a82ad; }
+  .streak.wait .fl-i, .streak.out .fl-i { fill: #b8bddb; }
+  .streak.out { color: var(--ink3); }
+  .streak.lit svg { animation: flame 1.5s ease-in-out infinite; transform-origin: 50% 90%; }
+  @keyframes flame { 50% { transform: scale(1.07, .93) rotate(-3deg); } }
+  .streak.wait { animation: nudge 1.4s ease-in-out 3; }
+  .streak.bump { animation: bump .7s cubic-bezier(.2, 1.6, .4, 1); }
+  @keyframes bump { 35% { transform: scale(1.3); } }
+  .streak-pop {
+    position: fixed;
+    z-index: 6;
+    top: calc(var(--sat) + 58px);
+    right: calc(var(--sar) + 12px);
+    max-width: min(260px, calc(100vw - 24px));
+    padding: 9px 13px;
+    border-radius: 14px;
+    background: #fbf7ef;
+    color: #2b2340;
+    font: 800 13.5px/1.35 var(--sans);
+    box-shadow: 0 6px 18px rgba(8, 10, 40, .35);
+    animation: popDown .24s cubic-bezier(.2, 1.5, .4, 1) both;
+  }
+  .streak-pop[hidden] { display: none; }
+  .streak-pop small { display: block; margin-top: 2px; font-weight: 700; font-size: 12.5px; color: #6b6585; }
+  .streak-pop::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    right: 26px;
+    width: 11px;
+    height: 11px;
+    background: inherit;
+    border-radius: 2px;
+    transform: rotate(45deg);
+  }
+  @keyframes popDown { from { opacity: 0; transform: translateY(-6px) scale(.9); } }
+
+  /* What's behind a door, up close. */
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    display: grid;
+    place-items: center;
+    padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 14px);
+    background: rgba(8, 10, 36, .55);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    animation: fadeIn .3s ease both;
+  }
+  .veil[hidden] { display: none; }
+  @keyframes fadeIn { from { opacity: 0; } }
+  .card {
+    width: min(100%, 340px);
+    max-height: 100%;
+    overflow: auto;
+    padding: 18px 18px 16px;
+    border-radius: 26px;
+    text-align: center;
+    background: rgba(22, 26, 64, .92);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 60px rgba(5, 6, 30, .6);
+    animation: cardIn .5s cubic-bezier(.2, 1.3, .3, 1) both;
+  }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+  .c-win {
+    width: min(62vw, 200px, 30vh);
+    aspect-ratio: 1;
+    margin: 4px auto 14px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: radial-gradient(120% 95% at 50% 22%, #ffeccb, #f8cd8e 58%, #eaa860);
+    box-shadow: 0 0 0 5px #f1e6d2, 0 0 44px rgba(255, 196, 110, .38);
+  }
+  .c-win.tall { width: min(44vw, 150px, 24vh); aspect-ratio: 100 / 160; border-radius: 75px 75px 14px 14px; }
+  .c-win svg { display: block; width: 100%; height: 100%; }
+  .c-eye { font-weight: 800; font-size: 12.5px; color: var(--ink3); letter-spacing: .02em; }
+  .c-title {
+    margin: 3px 0 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 28px;
+    line-height: 1.1;
+    font-variation-settings: "SOFT" 100;
+    color: var(--warm);
+  }
+  .c-text { margin: 7px 0 0; font-weight: 700; font-size: 14.5px; line-height: 1.45; color: var(--ink2); text-wrap: pretty; white-space: pre-line; }
+  .c-note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px dashed rgba(255, 208, 138, .45);
+    background: rgba(255, 240, 214, .07);
+    font: italic 500 16.5px/1.35 var(--serif);
+    font-variation-settings: "SOFT" 100;
+    white-space: pre-line;
+  }
+  .c-note[hidden], .c-streak[hidden] { display: none; }
+  .c-note small { display: block; margin-top: 4px; font: 800 12px var(--sans); color: var(--ink3); }
+  .c-streak {
+    margin-top: 12px;
+    padding: 7px 12px;
+    border-radius: 16px;
+    background: rgba(255, 186, 96, .15);
+    color: #ffdca6;
+    font-weight: 800;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .c-streak a { color: var(--warm); }
+  .c-gift {
+    display: inline-block;
+    margin-top: 11px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(255, 208, 138, .15);
+    color: var(--warm);
+    font-weight: 800;
+    font-size: 13.5px;
+  }
+  .c-acts { margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .c-acts .b-next { margin-top: 0; }
+  .c-later { padding: 9px 18px; border: 0; background: none; color: var(--ink3); font: 800 13px var(--sans); cursor: pointer; }
+  .c-later:focus-visible { outline: 2px solid var(--warm); border-radius: 99px; }
+
+  /* The wardrobe. */
+  .ward-btn svg { width: 42px; height: 42px; clip-path: circle(50%); }
+  .ward { display: flex; flex-direction: column; width: min(100%, 380px); overflow: hidden; padding-bottom: 14px; }
+  .w-model { flex: 0 0 auto; width: 112px; height: 124px; margin: 0 auto 2px; overflow: visible; }
+  .w-list { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 6px -8px 0; padding: 0 8px 4px; text-align: left; overscroll-behavior: contain; }
+  .w-h { margin: 12px 2px 7px; font-weight: 800; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink3); }
+  .w-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
+  .w-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 2px 7px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .05);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .w-item:hover { background: rgba(255, 255, 255, .1); }
+  .w-item.on { background: rgba(255, 208, 138, .16); border-color: var(--warm); box-shadow: inset 0 0 0 1px var(--warm); }
+  .w-item.locked { cursor: default; opacity: .5; }
+  .w-item:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .w-pic { width: 52px; height: 60px; overflow: visible; }
+  .w-item.locked .w-pic { width: 44px; height: 44px; margin: 8px 0; filter: grayscale(1); }
+  .w-name { font-weight: 800; font-size: 11px; line-height: 1.15; text-align: center; color: var(--ink2); }
+  .ward .b-next { flex: 0 0 auto; margin: 12px auto 0; }
+
+  .spk {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    margin: -6.5px;
+    background: #fff3cf;
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+    animation: spk .9s ease-out both;
+  }
+  .spk.h { background: #ff8a9a; clip-path: path("M6.5 12 C 0 7 0 2 3.6 1.4 C 5.3 1.1 6.1 2.2 6.5 3.2 C 6.9 2.2 7.7 1.1 9.4 1.4 C 13 2 13 7 6.5 12 Z"); }
+  @keyframes spk {
+    0% { opacity: 0; transform: scale(.3); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(80deg); }
+  }
+  .preview-tag {
+    position: fixed;
+    z-index: 9;
+    top: calc(var(--sat) + 2px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 1px 9px;
+    border-radius: 99px;
+    background: rgba(255, 208, 138, .92);
+    color: #2b2340;
+    font: 800 11px/1.5 var(--sans);
+    pointer-events: none;
+  }
+  .preview-tag[hidden] { display: none; }
+
   /* Phones held sideways: timer on the left, snowfield on the right. */
   @media (orientation: landscape) and (max-height: 540px) {
     .app {
@@ -488,9 +836,42 @@
     <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
     <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="m15.5 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
   </button>
+  <button class="streak out" id="streakBtn" type="button" hidden aria-expanded="false" aria-controls="streakPop">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fl-o" d="M12 2.2c.7 3.3 2.7 4.9 4.4 7 1.6 2 2.8 4 2.8 6.5a7.2 7.2 0 0 1-14.4 0c0-2.7 1.3-4.8 3.1-6.2-.1 1.8.5 3.1 1.6 3.8C9.2 9.2 10.3 5.3 12 2.2z"/><path class="fl-i" d="M12 11.4c2 1.8 3.5 3.3 3.5 5.3a3.5 3.5 0 0 1-7 0c0-1.5.9-2.7 1.9-3.5.1.9.5 1.6 1.1 1.9-.2-1.4 0-2.6.5-3.7z"/></svg>
+    <b id="streakN">0</b>
+  </button>
+  <div class="streak-pop" id="streakPop" role="status" hidden></div>
 
   <main class="app">
     <header class="timer" id="timer"></header>
+
+    <section class="advent" id="advent" aria-label="Advent calendar">
+      <div class="cal-wrap" id="calWrap">
+        <div class="cal" id="cal">
+          <svg class="cal-roof" id="calRoof" viewBox="0 0 680 170" aria-hidden="true"></svg>
+          <div class="cal-wall" id="calWall"></div>
+          <svg class="cal-base" viewBox="0 0 724 62" preserveAspectRatio="none" aria-hidden="true">
+            <ellipse cx="362" cy="44" rx="350" ry="16" fill="#0a0d33" opacity=".25"/>
+            <path d="M0 62 V36 Q40 18 92 27 Q150 12 214 25 Q262 15 300 24 Q330 34 362 33 Q394 34 424 24 Q462 15 510 25 Q574 12 632 27 Q684 18 724 36 V62 Z" fill="#eef3fb"/>
+            <path d="M40 30 Q92 20 150 22 M560 22 Q622 20 680 30" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/>
+          </svg>
+        </div>
+      </div>
+      <div class="hud">
+        <svg class="hud-kit deco" id="calKitL" viewBox="0 -8 100 104" aria-hidden="true"></svg>
+        <div class="hud-label">
+          <div class="lvl">Advent calendar</div>
+          <div class="cnt" id="calCnt"></div>
+        </div>
+        <button class="hbtn" id="toGame" type="button" aria-label="Play the snowfield game" title="Snowfield">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" transform="translate(12 13.6) scale(1.3)"><ellipse cx="0" cy="2.8" rx="4.7" ry="4"/><ellipse cx="-5" cy="-2.6" rx="1.9" ry="2.4"/><ellipse cx="-1.75" cy="-5.6" rx="1.9" ry="2.4"/><ellipse cx="1.75" cy="-5.6" rx="1.9" ry="2.4"/><ellipse cx="5" cy="-2.6" rx="1.9" ry="2.4"/></g></svg>
+        </button>
+        <button class="hbtn ward-btn" id="wardC" type="button" aria-label="Wardrobe: dress your kitten" title="Wardrobe">
+          <svg viewBox="16 -12 68 72" aria-hidden="true"></svg>
+          <span class="dot" hidden></span>
+        </button>
+      </div>
+    </section>
 
     <section class="game" aria-label="Paw prints in the first snow">
       <div class="board-wrap" id="boardWrap">
@@ -505,7 +886,10 @@
       </div>
 
       <div class="hud">
-        <svg class="hud-kit deco" id="hudKitL" viewBox="0 -8 100 104" aria-hidden="true"></svg>
+        <button class="hbtn ward-btn" id="wardG" type="button" aria-label="Wardrobe: dress your kitten" title="Wardrobe">
+          <svg viewBox="16 -12 68 72" aria-hidden="true"></svg>
+          <span class="dot" hidden></span>
+        </button>
         <button class="hbtn" id="undoBtn" type="button" aria-label="Step back" title="Step back">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
@@ -519,7 +903,10 @@
         <button class="hbtn" id="restartBtn" type="button" aria-label="Fresh snow: start this snowfield again" title="Fresh snow">
           <svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="m9.5 3.8 2.5 2 2.5-2M9.5 20.2l2.5-2 2.5 2M4.2 10.4l3-.6-1-2.9M19.8 13.6l-3 .6 1 2.9M4.2 13.6l3 .6-1 2.9M19.8 10.4l-3-.6 1-2.9"/></g></svg>
         </button>
-        <svg class="hud-kit deco" id="hudKitR" viewBox="0 -8 100 104" aria-hidden="true"></svg>
+        <button class="hbtn" id="toCal" type="button" aria-label="Back to the advent calendar" title="Advent calendar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M9 12.5h2.4v2.4H9zM12.6 12.5H15v2.4h-2.4zM9 16.1h2.4v2.4H9zM12.6 16.1H15v2.4h-2.4z" fill="currentColor"/></svg>
+          <span class="dot" id="toCalDot" hidden></span>
+        </button>
       </div>
     </section>
   </main>
@@ -527,9 +914,66 @@
   <canvas class="snow front" id="snowFront" aria-hidden="true"></canvas>
   <div class="bubbles" id="bubbles" aria-hidden="true"></div>
   <div class="sr" id="live" aria-live="polite"></div>
+  <div class="veil" id="veil" hidden>
+    <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+      <div class="c-win" id="cWin"></div>
+      <div class="c-eye" id="cEye"></div>
+      <h2 class="c-title" id="cTitle"></h2>
+      <p class="c-text" id="cText"></p>
+      <div class="c-gift" id="cGift"></div>
+      <div class="c-note" id="cNote" hidden></div>
+      <div class="c-streak" id="cStreak" hidden></div>
+      <div class="c-acts">
+        <button class="b-next" id="cWear" type="button">put it on 🐾</button>
+        <button class="c-later" id="cClose" type="button">close</button>
+      </div>
+    </div>
+  </div>
+  <div class="veil" id="wardVeil" hidden>
+    <div class="card ward" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+      <svg class="w-model deco" id="wModel" viewBox="0 -18 100 110" aria-hidden="true"></svg>
+      <h2 class="c-title" id="wTitle">Dress your kitten</h2>
+      <div class="w-list" id="wList"></div>
+      <button class="b-next" id="wDone" type="button">done 🐾</button>
+    </div>
+  </div>
+  <div class="preview-tag" id="previewTag" hidden></div>
 
   <script>
     'use strict';
+
+    /* =======================================================================
+       ✏️  What Emi reads when she opens each advent window.
+       title: the big line on the card. text: the message under it.
+       Write between the backticks: ' and " are fine, and line breaks are
+       kept. A day left empty just shows the name of its outfit.
+       ======================================================================= */
+    const DOORS = [null,
+      { title: `Santuv cepec`, text: `Ahojky kotatko zde je Tvuj adventni kalendar a s nim i prvni darek!!! Muzes si ho obliknout na kocicku a pak mit outfit do hry! ❤️🥹` }, //  1 Dec · Santa hat
+      { title: ``, text: `` }, //  2 Dec · Cocoa fur
+      { title: ``, text: `` }, //  3 Dec · Mittens
+      { title: ``, text: `` }, //  4 Dec · Cherry blossom (Barborka)
+      { title: ``, text: `` }, //  5 Dec · Čert horns (Mikuláš evening)
+      { title: ``, text: `` }, //  6 Dec · Halo
+      { title: ``, text: `` }, //  7 Dec · Snow-white fur
+      { title: ``, text: `` }, //  8 Dec · Gingerbread fur
+      { title: ``, text: `` }, //  9 Dec · Fairy lights
+      { title: ``, text: `` }, // 10 Dec · Bobble hat
+      { title: ``, text: `` }, // 11 Dec · Green scarf
+      { title: ``, text: `` }, // 12 Dec · Frost fur
+      { title: ``, text: `` }, // 13 Dec · Midnight fur (Lucie)
+      { title: ``, text: `` }, // 14 Dec · Gift bow
+      { title: ``, text: `` }, // 15 Dec · Earmuffs
+      { title: ``, text: `` }, // 16 Dec · Candy-cane fur
+      { title: ``, text: `` }, // 17 Dec · Jingle bell
+      { title: ``, text: `` }, // 18 Dec · Mistletoe
+      { title: ``, text: `` }, // 19 Dec · Bow tie
+      { title: ``, text: `` }, // 20 Dec · Carp hat
+      { title: ``, text: `` }, // 21 Dec · Star (the longest night)
+      { title: ``, text: `` }, // 22 Dec · Antlers
+      { title: ``, text: `` }, // 23 Dec · Christmas sweater (she's home)
+      { title: ``, text: `` }, // 24 Dec · Golden fur (Štědrý den, zlaté prasátko)
+    ];
 
     /* =======================================================================
        Helpers
@@ -568,11 +1012,26 @@
       return el;
     }
 
+    // ?day=7 previews December 7th (?date=2026-11-30 previews any day). A
+    // preview keeps its own progress, so trying windows out never opens Emi's
+    // real ones; add &fresh to start a preview over.
+    const QUERY = new URLSearchParams(location.search);
+    const PREVIEW = (() => {
+      const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(QUERY.get('date') || '');
+      if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12);
+      const d = parseInt(QUERY.get('day'), 10);
+      return d >= 1 && d <= 31 ? new Date(2026, 11, d, 12) : null;
+    })();
+    const today = () => (PREVIEW ? new Date(PREVIEW) : new Date());
+
     // Progress lives in localStorage, which can throw (private mode, blocked
     // site data). Every access is guarded; without it the game just forgets.
     const store = (() => {
-      const KEY = 'emi.firstSnow.v1';
+      const KEY = `emi.firstSnow.v1${PREVIEW ? '.preview' : ''}`;
       let data = {};
+      if (PREVIEW && QUERY.has('fresh')) {
+        try { localStorage.removeItem(KEY); } catch (e) { /* nothing to clear */ }
+      }
       try {
         const parsed = JSON.parse(localStorage.getItem(KEY));
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed;
@@ -613,7 +1072,7 @@
       };
     }
 
-    function timerState(now = new Date()) {
+    function timerState(now = today()) {
       const { arrivalDate, departureDate, returnDate } = tripDates();
       if (now < arrivalDate) return { kind: 'arrive', days: daysBetween(now, arrivalDate) };
       if (now >= arrivalDate && now <= departureDate) return { kind: 'here' };
@@ -660,11 +1119,13 @@
         box.setAttribute('aria-label', "You're back home");
         document.title = 'Welcome home, Emi 🎉';
       }
-      // Tick over at local midnight if the page is left open.
+      // Tick over at local midnight if the page is left open: a new day
+      // brings a new window on the advent house too.
       clearTimeout(midnightTimer);
+      if (PREVIEW) return;
       const now = new Date();
       const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
-      midnightTimer = setTimeout(renderTimer, next - now);
+      midnightTimer = setTimeout(checkDay, next - now);
     }
 
     // A little road from the day he left to the day you're home: paw prints
@@ -687,7 +1148,8 @@
         alt ^= 1;
       }
       s += `<g transform="translate(${x1 - 4} 1) scale(.28)"><g class="house ready">${artHouse()}</g></g>`;
-      s += `<g class="t-kit deco" transform="translate(${xk.toFixed(1)} 29) scale(.28) translate(-50 -88)"><g class="t-kit-b">${artSide(PAL.ginger, { scarf: true })}</g></g>`;
+      const look = getLook();
+      s += `<g class="t-kit deco" transform="translate(${xk.toFixed(1)} 29) scale(.28) translate(-50 -88)"><g class="t-kit-b">${artSide(lookPal(look), kitOpts(look))}</g></g>`;
       svg.innerHTML = s;
     }
 
@@ -704,6 +1166,15 @@
       tabby:  { fur: '#bd916d', dark: '#9a7151', belly: '#f5e8da', stripe: '#7f593d' },
       calico: { fur: '#f7f0e5', dark: '#dfd3c2', belly: '#ffffff', patch: '#e3924e', patch2: '#463e4b', socks: true },
       cream:  { fur: '#f3e2c6', dark: '#dbc4a1', belly: '#fffaf1', stripe: '#e0c296' },
+      // Furs unlocked on the advent house.
+      cocoa:       { fur: '#8f5f40', dark: '#714630', belly: '#f2dcc6', stripe: '#6e4329' },
+      snow:        { fur: '#f7f9fe', dark: '#d5dcee', belly: '#ffffff', eye: '#7fb4f0' },
+      gingerbread: { fur: '#b8743f', dark: '#955a2d', belly: '#f6e4cc', stripe: '#fff6ea' },
+      frost:       { fur: '#cfe2f5', dark: '#a5c2e3', belly: '#f6faff', stripe: '#a3c1e6', eye: '#4f97e0' },
+      midnight:    { fur: '#2e3569', dark: '#20264f', belly: '#c6ccef', stripe: '#46509a', eye: '#ffd36b', mouth: '#aab3df' },
+      candycane:   { fur: '#fbf7f1', dark: '#e2d8cc', belly: '#ffffff', stripe: '#d6404b' },
+      golden:      { fur: '#f3c24f', dark: '#d8a133', belly: '#fff3cc', stripe: '#e2a42c' },
+      aurora:      { fur: '#a8e6d0', dark: '#7ecfb5', belly: '#f0fffa', stripe: '#b7a4f0', eye: '#7a5cd6' },
     };
     const KIT_COLORS = ['grey', 'black', 'tabby', 'calico', 'cream'];
     const PAW = '<ellipse cx="0" cy="2.8" rx="4.7" ry="4"/><ellipse cx="-5" cy="-2.6" rx="1.9" ry="2.4"/><ellipse cx="-1.75" cy="-5.6" rx="1.9" ry="2.4"/><ellipse cx="1.75" cy="-5.6" rx="1.9" ry="2.4"/><ellipse cx="5" cy="-2.6" rx="1.9" ry="2.4"/>';
@@ -723,31 +1194,105 @@
       return pts.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4.6" ry="3" fill="#f39aa3" opacity="${p.eye ? .22 : .5}"/>`).join('');
     }
 
-    // The red knitted scarf the hero kitten wears, in all three views.
-    function scarfFront() {
+    // Knitted scarves in all three views, as [main, dark, light].
+    const SCARVES = {
+      scarf: ['#c8404b', '#b6343e', '#e8707a'],
+      green: ['#3f8a5a', '#2f6b48', '#a6dcb4'],
+      stripes: ['#4f6bb0', '#3f579a', '#f4efe7'],
+    };
+    function scarfFront([m, d, l] = SCARVES.scarf) {
       return `<g>
-        <path d="M30 61 Q50 72.5 70 61 L70.6 68.6 Q50 81 29.4 68.6 Z" fill="#c8404b" ${OUT}/>
-        <path d="M33 66.2 Q50 75.8 67 66.2" fill="none" stroke="#e8707a" stroke-width="2.2"/>
-        <path d="M37 68 L45.4 69.6 L43.8 86.4 L35.2 84.8 Z" fill="#b6343e" ${OUT}/>
-        <path d="M36.3 76.4 L44.6 78" stroke="#e8707a" stroke-width="2.2"/>
-        <path d="M35.8 85.6 l-.5 3.2 M39 86.2 l-.2 3.2 M42.2 86.8 l.1 3.2" stroke="#b6343e" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M30 61 Q50 72.5 70 61 L70.6 68.6 Q50 81 29.4 68.6 Z" fill="${m}" ${OUT}/>
+        <path d="M33 66.2 Q50 75.8 67 66.2" fill="none" stroke="${l}" stroke-width="2.2"/>
+        <path d="M37 68 L45.4 69.6 L43.8 86.4 L35.2 84.8 Z" fill="${d}" ${OUT}/>
+        <path d="M36.3 76.4 L44.6 78" stroke="${l}" stroke-width="2.2"/>
+        <path d="M35.8 85.6 l-.5 3.2 M39 86.2 l-.2 3.2 M42.2 86.8 l.1 3.2" stroke="${d}" stroke-width="1.9" stroke-linecap="round"/>
       </g>`;
     }
-    function scarfSide() {
+    function scarfSide([m, d, l] = SCARVES.scarf) {
       return `<g>
-        <path d="M57.4 58.4 Q46 57 37.6 52.4 L36 59.6 Q45 64 56.6 66 Z" fill="#b6343e" ${OUT}/>
-        <path d="M36.6 53.4 l-3.2 -.6 M36.2 56.4 l-3.2 -.2 M35.8 59.4 l-3.2 .2" stroke="#b6343e" stroke-width="1.9" stroke-linecap="round"/>
-        <path d="M47 55.4 l-.8 6.6" stroke="#e8707a" stroke-width="2.2"/>
-        <path d="M56 53 Q60 66 71 64.6 L70.4 72 Q57.6 73 53 59 Z" fill="#c8404b" ${OUT}/>
+        <path d="M57.4 58.4 Q46 57 37.6 52.4 L36 59.6 Q45 64 56.6 66 Z" fill="${d}" ${OUT}/>
+        <path d="M36.6 53.4 l-3.2 -.6 M36.2 56.4 l-3.2 -.2 M35.8 59.4 l-3.2 .2" stroke="${d}" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M47 55.4 l-.8 6.6" stroke="${l}" stroke-width="2.2"/>
+        <path d="M56 53 Q60 66 71 64.6 L70.4 72 Q57.6 73 53 59 Z" fill="${m}" ${OUT}/>
       </g>`;
     }
-    function scarfBack() {
+    function scarfBack([m, d] = SCARVES.scarf) {
       return `<g>
-        <path d="M30 61 Q50 72.5 70 61 L70.6 68.6 Q50 81 29.4 68.6 Z" fill="#c8404b" ${OUT}/>
-        <path d="M47.6 72 L41 87 L48.4 87.6 L50.2 76 L52 87.6 L59.4 87 L52.8 72 Z" fill="#b6343e" ${OUT}/>
-        <ellipse cx="50.2" cy="72.4" rx="4.6" ry="3.8" fill="#c8404b" ${OUT}/>
+        <path d="M30 61 Q50 72.5 70 61 L70.6 68.6 Q50 81 29.4 68.6 Z" fill="${m}" ${OUT}/>
+        <path d="M47.6 72 L41 87 L48.4 87.6 L50.2 76 L52 87.6 L59.4 87 L52.8 72 Z" fill="${d}" ${OUT}/>
+        <ellipse cx="50.2" cy="72.4" rx="4.6" ry="3.8" fill="${m}" ${OUT}/>
       </g>`;
     }
+
+    /* ---- December outfits, unlocked on the advent house ----
+       Head items are drawn once, from the top of the head (0, 0) upwards,
+       and placed on each view; neck and coat items are drawn per view. */
+    const BULB_COLORS = ['#ff6b6b', '#ffd36b', '#6bd3a0', '#7aa8ff'];
+    const HEART = 'M0 7 C -10 -1 -6.5 -10 0 -4.5 C 6.5 -10 10 -1 0 7 Z';
+    const STAR = 'M0 -9 L2.6 -3.2 L8.6 -2.8 L4 1.4 L5.4 7.6 L0 4.2 L-5.4 7.6 L-4 1.4 L-8.6 -2.8 L-2.6 -3.2 Z';
+    const ANTLER = 'M-8 1 Q-10 -9 -15 -17 M-12 -10 Q-19 -11 -23 -16 M-14.5 -15 Q-14 -22 -10.5 -26';
+    const HAT_AT = { front: 'translate(50 24.5)', back: 'translate(50 24.5)', side: 'translate(73 29.5) scale(.84)' };
+    const flower = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#ffd3e0" stroke="#e58aa3" stroke-width=".8"><circle cx="0" cy="-3.3" r="3"/><circle cx="3.1" cy="-1" r="3"/><circle cx="1.9" cy="2.7" r="3"/><circle cx="-1.9" cy="2.7" r="3"/><circle cx="-3.1" cy="-1" r="3"/><circle r="1.6" fill="#ffd36b" stroke="none"/></g>`;
+    const HATS = {
+      santa: () => `<path d="M-16 -1 C -14 -18 -2 -30 10 -28 C 18 -27 24 -22 24 -14 L18 -15 C 16 -19 11 -20 8 -16 C 10 -10 14 -5 16 -1 Z" fill="#d6404b" ${OUT}/><circle cx="21.5" cy="-12.5" r="5.6" fill="#f7f4ee" ${OUT}/><rect x="-19" y="-5" width="38" height="9" rx="4.5" fill="#f7f4ee" ${OUT}/>`,
+      blossom: () => `<path d="M2 -2 Q10 -10 20 -8" stroke="#5b4637" stroke-width="2" fill="none" stroke-linecap="round"/>${flower(7, -6)}${flower(15, -10, 0.85)}${flower(18.5, -2, 0.75)}`,
+      horns: () => `<path d="M-11 2 Q-17 -9 -13 -19 Q-8 -10 -3 0 Z M11 2 Q17 -9 13 -19 Q8 -10 3 0 Z" fill="#d6404b" ${OUT}/>`,
+      halo: () => `<ellipse cy="-13" rx="15" ry="4.6" fill="none" stroke="#2c2340" stroke-opacity=".25" stroke-width="5.6"/><ellipse cy="-13" rx="15" ry="4.6" fill="none" stroke="#ffd36b" stroke-width="3.4"/>`,
+      beanie: () => `<path d="M-19 3 Q-19 -22 0 -23 Q19 -22 19 3 Z" fill="#4f6bb0" ${OUT}/><path d="M-17.6 -9 H17.6 M-14 -16 H14" stroke="#f4efe7" stroke-width="3"/><circle cy="-25" r="6" fill="#f4efe7" ${OUT}/><rect x="-21" y="-3" width="42" height="8.6" rx="4.3" fill="#e2e8f6" ${OUT}/>`,
+      bow: () => `<path d="M0 -5 Q-16 -19 -18 -7 Q-18 1 0 -5 Z M0 -5 Q16 -19 18 -7 Q18 1 0 -5 Z" fill="#d6404b" ${OUT}/><path d="M-2 -3 L-7 5 M2 -3 L7 5" stroke="#b6343e" stroke-width="3" stroke-linecap="round"/><circle cy="-5" r="3.8" fill="#b6343e" ${OUT}/>`,
+      earmuffs: (v) => (v === 'side'
+        ? `<path d="M-14 -2 Q-6 -20 9 -10" fill="none" stroke="#e2626c" stroke-width="3.6" stroke-linecap="round"/><circle cx="9" cy="-6" r="8.4" fill="#ffc2cf" ${OUT}/><circle cx="7" cy="-8" r="3" fill="#fff" opacity=".6"/>`
+        : `<path d="M-19 -2 Q0 -24 19 -2" fill="none" stroke="#e2626c" stroke-width="3.6" stroke-linecap="round"/><circle cx="-19" cy="-1" r="8.4" fill="#ffc2cf" ${OUT}/><circle cx="19" cy="-1" r="8.4" fill="#ffc2cf" ${OUT}/><circle cx="-21" cy="-3" r="3" fill="#fff" opacity=".6"/><circle cx="17" cy="-3" r="3" fill="#fff" opacity=".6"/>`),
+      mistletoe: () => `<ellipse cx="-6" cy="-6" rx="8.4" ry="3.6" fill="#5d8a4a" transform="rotate(-30 -6 -6)"/><ellipse cx="6" cy="-6" rx="8.4" ry="3.6" fill="#4f7a3f" transform="rotate(30 6 -6)"/><circle cx="-2.4" cy="-3" r="2.5" fill="#fbfbf3"/><circle cx="2.6" cy="-3.6" r="2.5" fill="#fbfbf3"/><circle cy="-7.6" r="2.5" fill="#fbfbf3"/><path d="M0 -11 q-6 -6 -9 -1 q4 3 9 1 q6 -6 9 -1 q-4 3 -9 1z" fill="#d6404b"/>`,
+      carp: () => `<path d="M-13 -7 L-24 -14 L-21 -7 L-24 0 Z" fill="#8c7a4e" ${OUT}/><path d="M-4 -13 Q1 -19 7 -13 Z" fill="#8c7a4e"/><ellipse cy="-7" rx="15" ry="7.4" fill="#ab9764" ${OUT}/><path d="M-4 -11 q2.4 4 0 8 M1 -12 q2.4 5 0 10" stroke="#8c7a4e" stroke-width="1.2" fill="none"/><circle cx="8.6" cy="-8.4" r="1.7" fill="#2b2438"/><path d="M14.4 -6 l-2.4 1" stroke="#6b5a35" stroke-width="1.2" stroke-linecap="round"/>`,
+      star: () => `<path d="M0 0 C -4 -4 4 -8 0 -12 C -4 -16 2 -19 0 -21" stroke="#9aa4c8" stroke-width="1.6" fill="none"/><circle cy="-30" r="11" fill="url(#gHalo)"/><path d="${STAR}" transform="translate(0 -30)" fill="#ffd36b" ${OUT}/>`,
+      antlers: () => `<g stroke="#2c2340" stroke-opacity=".34" stroke-width="6.6" stroke-linecap="round" fill="none"><path d="${ANTLER}"/><path d="${ANTLER}" transform="scale(-1 1)"/></g><g stroke="#8a5f3c" stroke-width="3.6" stroke-linecap="round" fill="none"><path d="${ANTLER}"/><path d="${ANTLER}" transform="scale(-1 1)"/></g>`,
+      crown: () => `<path d="M-15 2 L-17 -14 L-8.5 -6 L0 -18 L8.5 -6 L17 -14 L15 2 Z" fill="#ffd36b" ${OUT}/><rect x="-15" y="-2" width="30" height="5" fill="#e6b23a"/><circle cy="-6" r="2.4" fill="#d6404b"/><circle cx="-9" cy="-2.6" r="1.8" fill="#7aa8ff"/><circle cx="9" cy="-2.6" r="1.8" fill="#6bd3a0"/>`,
+    };
+    const headItem = (id, v) => (HATS[id] ? `<g transform="${HAT_AT[v]}">${HATS[id](v)}</g>` : '');
+
+    const bulbs = (pts) => pts.map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="2.5" ry="3.3" fill="${BULB_COLORS[i % 4]}" stroke="#2c2340" stroke-opacity=".4" stroke-width="1"/>`).join('');
+    const band = (d, c) => `<path d="${d}" fill="none" stroke="#2c2340" stroke-opacity=".34" stroke-width="8.6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4.6" stroke-linecap="round"/>`;
+    const bell = (x, y) => `<circle cx="${x}" cy="${y}" r="5.4" fill="#ffd36b" ${OUT}/><path d="M${x - 4} ${y + 1.4} h8" stroke="#c9952f" stroke-width="1.4"/><circle cx="${x}" cy="${y + 3}" r="1.3" fill="#8a6420"/>`;
+    const NECK_FB = 'M30.5 62 Q50 73 69.5 62', NECK_S = 'M56 54 Q60 65 70 66';
+    const NECK = {
+      lights: {
+        front: `<path d="${NECK_FB}" fill="none" stroke="#2b3050" stroke-width="1.6"/>${bulbs([[34, 65.6], [41.5, 69], [50, 70.2], [58.5, 69], [66, 65.6]])}`,
+        side: `<path d="${NECK_S}" fill="none" stroke="#2b3050" stroke-width="1.6"/>${bulbs([[57.4, 58], [59.8, 63.4], [65.4, 66.4]])}`,
+        back: `<path d="${NECK_FB}" fill="none" stroke="#2b3050" stroke-width="1.6"/>${bulbs([[34, 65.6], [41.5, 69], [50, 70.2], [58.5, 69], [66, 65.6]])}`,
+      },
+      bell: { front: band(NECK_FB, '#d6404b') + bell(50, 73), side: band(NECK_S, '#d6404b') + bell(66, 70.5), back: band(NECK_FB, '#d6404b') },
+      bowtie: {
+        front: `<path d="M50 70 L40.5 64.6 V75.4 Z M50 70 L59.5 64.6 V75.4 Z" fill="#d6404b" ${OUT}/><circle cx="50" cy="70" r="2.8" fill="#b6343e" ${OUT}/>`,
+        side: `<path d="M66 66 L60 62.6 V69.4 Z M66 66 L72 62.6 V69.4 Z" fill="#d6404b" ${OUT}/><circle cx="66" cy="66" r="2.2" fill="#b6343e"/>`,
+        back: '',
+      },
+    };
+    function neckArt(id, v) {
+      if (SCARVES[id]) return v === 'front' ? scarfFront(SCARVES[id]) : v === 'side' ? scarfSide(SCARVES[id]) : scarfBack(SCARVES[id]);
+      return NECK[id] ? NECK[id][v] : '';
+    }
+
+    // Sweaters: [main, hem, pattern, motif on the front].
+    const COATS = { sweater: ['#c8404b', '#9e2f39', '#f4efe7', 'heart'], snowsweater: ['#4f6bb0', '#3d5491', '#f4efe7', 'flake'] };
+    function coatArt(id, v) {
+      if (!COATS[id]) return '';
+      const [m, d, l, motif] = COATS[id];
+      const zig = (x, n) => `M${x} 0` + ' l4 -3 4 3'.repeat(n);
+      if (v === 'side') {
+        return `<path d="M26.5 63 Q29 54 47 53.6 Q64 54 68.5 62 Q71.5 70 66.5 77.5 Q47 84 27.5 77.5 Q23.5 70 26.5 63 Z" fill="${m}" ${OUT}/>
+          <path d="${zig(29, 4)}" transform="translate(0 65.5)" stroke="${l}" stroke-width="2" fill="none" stroke-linejoin="round"/>
+          <path d="M30 79 Q47 84.5 64.5 79" stroke="${d}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+      }
+      const mark = v !== 'front' ? '' : motif === 'heart'
+        ? `<path d="${HEART}" transform="translate(50 76.5) scale(.55)" fill="${l}"/>`
+        : `<path d="M0 -5 V5 M-4.4 -2.5 L4.4 2.5 M-4.4 2.5 L4.4 -2.5" transform="translate(50 76.5)" stroke="${l}" stroke-width="1.8" stroke-linecap="round"/>`;
+      return `<path d="M30.6 65 Q31.6 56 50 55.6 Q68.4 56 69.4 65 Q71.4 77 65.6 83.4 H34.4 Q28.6 77 30.6 65 Z" fill="${m}" ${OUT}/>
+        <path d="${zig(34, 4)}" transform="translate(0 69.5)" stroke="${l}" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        ${mark}<path d="M35 83 H65" stroke="${d}" stroke-width="3.8" stroke-linecap="round"/>`;
+    }
+    const PAWS = { mittens: '#d6404b' };
     // A knitted beanie, with the ears poking out through it.
     function hatFront(p) {
       return `<path d="M26.5 35 Q27.5 12.5 50 11.5 Q72.5 12.5 73.5 35 Z" fill="#c8404b" ${OUT}/>
@@ -763,7 +1308,8 @@
     function artFront(p, o = {}) {
       const stripes = p.stripe ? `<path d="M50 25.6 v6.6 M43.8 27 l1.7 5.5 M56.2 27 l-1.7 5.5" stroke="${p.stripe}" stroke-width="2.7" stroke-linecap="round" fill="none"/>` : '';
       const patches = p.patch ? `<path d="M50 24.4 Q68 24 74 38 Q69.5 46 62 42 Q55 35.5 50 24.4 Z" fill="${p.patch}"/><path d="M32.6 29.5 Q39.6 25.4 46 27.2 Q42 34 34.2 36.4 Q31.4 33.6 32.6 29.5 Z" fill="${p.patch2}"/>` : '';
-      const ears = o.hat ? '' : `<path d="M26.5 42 L28 14 L46.5 28 Z" fill="${p.fur}" ${OUT}/>
+      // o.hat === true is the old beanie that hides the ears; a string is an outfit hat.
+      const ears = o.hat === true ? '' : `<path d="M26.5 42 L28 14 L46.5 28 Z" fill="${p.fur}" ${OUT}/>
         <path d="M73.5 42 L72 14 L53.5 28 Z" fill="${p.fur}" ${OUT}/>
         <path d="M30.8 33 L31.6 20.4 L40 27.6 Z" fill="${PINK}"/>
         <path d="M69.2 33 L68.4 20.4 L60 27.6 Z" fill="${PINK}"/>`;
@@ -772,13 +1318,14 @@
         <ellipse cx="50" cy="72" rx="20" ry="16.5" fill="${p.fur}" ${OUT}/>
         ${p.patch ? `<path d="M57 59 Q70.5 61 69.6 74 Q62 72.6 57 59 Z" fill="${p.patch2}"/>` : ''}
         <ellipse cx="50" cy="76.5" rx="11.5" ry="10.8" fill="${p.belly}"/>
-        <ellipse cx="41" cy="87" rx="6.4" ry="4.3" fill="${p.belly}" ${OUT}/>
-        <ellipse cx="59" cy="87" rx="6.4" ry="4.3" fill="${p.belly}" ${OUT}/>
-        ${o.scarf ? scarfFront() : ''}
+        ${coatArt(o.coat, 'front')}
+        <ellipse cx="41" cy="87" rx="6.4" ry="4.3" fill="${o.paws || p.belly}" ${OUT}/>
+        <ellipse cx="59" cy="87" rx="6.4" ry="4.3" fill="${o.paws || p.belly}" ${OUT}/>
+        ${neckArt(o.neck || (o.scarf ? 'scarf' : ''), 'front')}
         ${ears}
         <ellipse cx="50" cy="45" rx="25.5" ry="21" fill="${p.fur}" ${OUT}/>
         ${patches}${stripes}
-        ${o.hat ? hatFront(p) : ''}
+        ${o.hat === true ? hatFront(p) : headItem(o.hat, 'front')}
         ${eyesArt(p, [[40.5, 45.5], [59.5, 45.5]], 45.5)}
         ${cheeks(p, [[33.4, 52.6], [66.6, 52.6]])}
         <path d="M47.4 50.6 h5.2 l-2.6 2.8 z" fill="#ee8592"/>
@@ -789,7 +1336,8 @@
     function artSide(p, o = {}) {
       const leg = (ph, x, y, h, fill, near) => `<g class="k-leg" data-ph="${ph}" data-ox="${x + 4.25}" data-oy="${y + 2}">
           <rect x="${x}" y="${y}" width="8.5" height="${h}" rx="4.25" fill="${fill}" ${near ? OUT : ''}/>
-          ${near && p.socks ? `<ellipse cx="${x + 4.25}" cy="${y + h - 3}" rx="4.4" ry="3.2" fill="${p.belly}"/>` : ''}
+          ${o.paws ? `<ellipse cx="${x + 4.25}" cy="${y + h - 3.4}" rx="4.9" ry="3.9" fill="${o.paws}"/>`
+            : near && p.socks ? `<ellipse cx="${x + 4.25}" cy="${y + h - 3}" rx="4.4" ry="3.2" fill="${p.belly}"/>` : ''}
         </g>`;
       const stripes = p.stripe ? `<path d="M38 56 q2.6 6 0 11 M46 55 q2.6 6 0 11 M30.5 60 q2 4 0 8" stroke="${p.stripe}" stroke-width="2.6" stroke-linecap="round" fill="none"/>` : '';
       const headStripes = p.stripe ? `<path d="M63 31 q2.4 4.6 0 9 M68.6 29.4 q2.4 4.6 0 9" stroke="${p.stripe}" stroke-width="2.4" stroke-linecap="round" fill="none"/>` : '';
@@ -802,9 +1350,10 @@
         <ellipse cx="47" cy="67.5" rx="23" ry="14" fill="${p.fur}" ${OUT}/>
         ${patch}${stripes}
         <path d="M32 73.6 Q47 84.4 63 73.6 Q47 79 32 73.6 Z" fill="${p.belly}"/>
+        ${coatArt(o.coat, 'side')}
         ${leg(0, 35, 72, 17, p.fur, true)}
         ${leg(1, 62, 72, 17, p.fur, true)}
-        ${o.scarf ? scarfSide() : ''}
+        ${neckArt(o.neck || (o.scarf ? 'scarf' : ''), 'side')}
         <path d="M60 37 L61 14.5 L74 27 Z" fill="${p.dark}" ${OUT}/>
         <path d="M72 31 L80 10 L88 31 Z" fill="${p.fur}" ${OUT}/>
         <path d="M76.4 27.4 L80 16.4 L84.2 27.4 Z" fill="${PINK}"/>
@@ -814,29 +1363,32 @@
         ${eyesArt(p, [[80.2, 42.6]], 42.6)}
         <path d="M90.6 47.4 l2.8 .9 -2 2.2 z" fill="#ee8592"/>
         ${cheeks(p, [[75.6, 52.4]])}
+        ${o.hat === true ? '' : headItem(o.hat, 'side')}
       </g>`;
     }
 
     function artBack(p, o = {}) {
       const st = p.stripe;
       return `<g class="v-back">
-        <ellipse cx="41" cy="87" rx="6.4" ry="4.3" fill="${p.dark}" ${OUT}/>
-        <ellipse cx="59" cy="87" rx="6.4" ry="4.3" fill="${p.dark}" ${OUT}/>
+        <ellipse cx="41" cy="87" rx="6.4" ry="4.3" fill="${o.paws || p.dark}" ${OUT}/>
+        <ellipse cx="59" cy="87" rx="6.4" ry="4.3" fill="${o.paws || p.dark}" ${OUT}/>
         <ellipse cx="50" cy="72" rx="20.5" ry="16.5" fill="${p.fur}" ${OUT}/>
         ${p.patch ? `<path d="M34 62 Q44 58 50 64 Q44 72 33 70 Z" fill="${p.patch2}"/>` : ''}
         ${st ? `<path d="M40.5 74 q9.5 4.4 19 0 M39.5 81 q10.5 4 21 0" stroke="${st}" stroke-width="2.6" stroke-linecap="round" fill="none"/>` : ''}
+        ${coatArt(o.coat, 'back')}
         ${tailArt('M52 84 C 56 70 74 70 76 54', p, 52, 84)}
-        ${o.scarf ? scarfBack() : ''}
+        ${neckArt(o.neck || (o.scarf ? 'scarf' : ''), 'back')}
         <path d="M26.5 42 L28 14 L46.5 28 Z" fill="${p.fur}" ${OUT}/>
         <path d="M73.5 42 L72 14 L53.5 28 Z" fill="${p.fur}" ${OUT}/>
         <ellipse cx="50" cy="45" rx="25.5" ry="21" fill="${p.fur}" ${OUT}/>
         ${p.patch ? `<path d="M50 24.4 Q66 24 73 36 Q64 40 56 35 Q51 30 50 24.4 Z" fill="${p.patch}"/>` : ''}
         ${st ? `<path d="M50 27 v9 M43.4 28.6 l1.8 7.4 M56.6 28.6 l-1.8 7.4" stroke="${st}" stroke-width="2.7" stroke-linecap="round" fill="none"/>` : ''}
+        ${o.hat === true ? '' : headItem(o.hat, 'back')}
       </g>`;
     }
 
     // A lost kitten, buried to the nose in fresh snow.
-    function artPeek(p) {
+    function artPeek(p, o = {}) {
       return `<g>
         <g class="peek-b">
           <path d="M28.5 60 L30 35 L46 47 Z" fill="${p.fur}" ${OUT}/>
@@ -846,6 +1398,7 @@
           <ellipse cx="50" cy="63" rx="23" ry="19" fill="${p.fur}" ${OUT}/>
           ${p.patch ? `<path d="M50 44.4 Q65 44 70 56 Q64 60 58 57 Q52 52 50 44.4 Z" fill="${p.patch}"/>` : ''}
           ${p.stripe ? `<path d="M50 45.6 v6 M44.4 47 l1.5 5 M55.6 47 l-1.5 5" stroke="${p.stripe}" stroke-width="2.5" stroke-linecap="round" fill="none"/>` : ''}
+          ${HATS[o.hat] ? `<g transform="translate(50 45) scale(.9)">${HATS[o.hat]('front')}</g>` : ''}
           ${eyesArt(p, [[41.4, 61], [58.6, 61]], 61)}
         </g>
         <path d="M6 88 Q8 70 24 70.5 Q34 63 50 67.6 Q66 63 76 70.5 Q92 70 94 88 Z" fill="#f2f5fc" stroke="#7d8abb" stroke-opacity=".45" stroke-width="2"/>
@@ -947,15 +1500,16 @@
         <circle cx="24" cy="74" r="2.4" fill="#f0f4fc"/><circle cx="76" cy="76" r="2" fill="#f0f4fc"/>
       </g>`;
     }
-    function artPumpkin() {
+    // December: a present waiting in the snow (it used to be a pumpkin).
+    function artGift() {
       return `<g>
         <ellipse cx="50" cy="86" rx="31" ry="6.5" fill="#1e2560" opacity=".28"/>
-        <ellipse cx="50" cy="68" rx="32" ry="19" fill="#d96f2b"/>
-        <ellipse cx="38" cy="68" rx="14" ry="18" fill="#e6813a"/>
-        <ellipse cx="62" cy="68" rx="14" ry="18" fill="#e6813a"/>
-        <ellipse cx="50" cy="68" rx="11" ry="19" fill="#f0913f"/>
-        <path d="M47.5 50 Q46 40 53 35 L57 38.5 Q52.5 42 53.5 50 Z" fill="#5d7a3b"/>
-        <path d="M25 58 Q32 47 50 48 Q68 47 75 58 Q67 54 60 57 Q52 51 44 57 Q35 54 25 58 Z" fill="#f2f6fd"/>
+        <rect x="25" y="52" width="50" height="35" rx="4" fill="#c8404b" ${OUT}/>
+        <rect x="45" y="52" width="10" height="35" fill="#ffd36b"/>
+        <rect x="21" y="43" width="58" height="13" rx="4" fill="#d6505b" ${OUT}/>
+        <rect x="45" y="43" width="10" height="13" fill="#ffd36b"/>
+        <path d="M50 43 Q36 28 33 38 Q32 46 50 43 Q64 28 67 38 Q68 46 50 43 Z" fill="#ffd36b" ${OUT}/>
+        <path d="M21.5 45 Q30 39.5 40 43 Q50 39 60 43 Q70 39.5 78.5 45 Q70 47.5 60 46.4 Q50 48.5 40 46.4 Q30 47.5 21.5 45 Z" fill="#f2f6fd"/>
       </g>`;
     }
     function artSnowman() {
@@ -1035,7 +1589,7 @@
 
     const DECOR = {
       pine: artPine, rock: artRock, bush: artBush, leaves: artLeaves, tree: artTree,
-      pumpkin: artPumpkin, snowman: artSnowman, lamp: artLamp,
+      gift: artGift, snowman: artSnowman, lamp: artLamp,
       sleep: (p) => artCurl(p), box: (p) => artBoxCat(p),
     };
     const TALL = new Set(['pine', 'lamp', 'tree', 'snowman']);
@@ -1261,7 +1815,7 @@
       }
       for (const cell of sleepers) decor.push({ cell, kind: 'sleep', pal: nextColor() });
       if (base.n >= 3 && free.length >= 3 && rng() < 0.45) decor.push({ cell: free.pop(), kind: 'box', pal: nextColor() });
-      const kinds = [['pine', 3], ['rock', 2.2], ['bush', 2], ['leaves', 2], ['tree', 1.4], ['pumpkin', 1, 1], ['snowman', 1, 1], ['lamp', 1.1, 1]];
+      const kinds = [['pine', 3], ['rock', 2.2], ['bush', 2], ['leaves', 2], ['tree', 1.4], ['gift', 1, 1], ['snowman', 1, 1], ['lamp', 1.1, 1]];
       const usedCount = {};
       for (const cell of free) {
         const opts = kinds.filter(([k, , max]) => !max || (usedCount[k] || 0) < max);
@@ -1693,11 +2247,13 @@
       G.trail = svgEl('polyline', { class: 'trail', points: '' }, lTrail);
       G.trailPts = '';
 
-      // Kittens: our hero in a red scarf, and the lost ones.
+      // Kittens: our hero, dressed from the wardrobe, and the lost ones,
+      // who borrow a hat now and then.
       const now = performance.now();
-      G.hero = { id: 'h', kit: new Kit(PAL.ginger, { scale: 0.92, scarf: true }), lastPos: null, fdx: 0, fdy: 1, idleSince: now };
+      const look = getLook(), borrowed = followerLooks(L);
+      G.hero = { id: 'h', kit: new Kit(lookPal(look), { scale: 0.92, ...kitOpts(look) }), lastPos: null, fdx: 0, fdy: 1, idleSince: now };
       G.kv = L.kittens.map((k, j) => ({
-        id: `k${j}`, cell: k.cell, kit: new Kit(PAL[k.pal], { scale: 0.78 }),
+        id: `k${j}`, cell: k.cell, kit: new Kit(PAL[k.pal], { scale: 0.78, ...borrowed[j] }),
         joined: false, lastPos: null, fdx: 0, fdy: 1, idleSince: now, hop: null, peekEl: null, peekIn: null,
       }));
 
@@ -1720,7 +2276,8 @@
       G.door = { x: hc.x + 13, y: hc.y + 36 };
       for (const k of G.kv) {
         const [x, y] = disp(k.cell);
-        k.peekEl = addStatic(k.cell, artPeek(PAL[L.kittens[G.kv.indexOf(k)].pal]), 88, 260 + (x + y) * 40);
+        const j = G.kv.indexOf(k);
+        k.peekEl = addStatic(k.cell, artPeek(PAL[L.kittens[j].pal], borrowed[j]), 88, 260 + (x + y) * 40);
         k.peekIn = k.peekEl.firstChild;
       }
       G.statics.sort((a, b) => a.y - b.y || a.x - b.x);
@@ -2255,7 +2812,7 @@
       if (d.kind === 'sleep') { sayAt(c.x, c.y - 40, pick(['prrr… 💤', 'zzz…', 'five more minutes'])); hearts(c.x, c.y - 10, 2); }
       else if (d.kind === 'box') sayAt(c.x, c.y - 44, pick(['my box!', 'mňau!', 'if it fits…']));
       else if (d.kind === 'snowman') sayAt(c.x, c.y - 56, 'brrr ☃️');
-      else if (d.kind === 'pumpkin') sayAt(c.x, c.y - 30, 'still here from Halloween 🎃');
+      else if (d.kind === 'gift') sayAt(c.x, c.y - 40, 'not until the 24th! 🎁');
     }
 
     // Follow a drag: step toward the cell under the finger (cutting corners
@@ -2366,6 +2923,13 @@
     function onKey(e) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       Snd.unlock();
+      // An open card or wardrobe takes the keys; Escape closes it.
+      if (!$('veil').hidden || !$('wardVeil').hidden) {
+        if (e.key === 'Escape') { e.preventDefault(); closeCard(); closeWardrobe(); }
+        return;
+      }
+      if (e.key === 'Escape') toggleStreakPop(false);
+      if (document.body.dataset.view !== 'game') return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
       if (G.won) {
@@ -2440,7 +3004,7 @@
     function buildScene() {
       const svg = $('scene');
       const W = Math.max(1, innerWidth), H = Math.max(1, innerHeight);
-      const fr = maxFieldRect();
+      const fr = stageRect();
       const tr = $('timer').getBoundingClientRect();
       const safe = safeInsets();
       // The village sits on the horizon just below the timer (or above it,
@@ -2457,6 +3021,7 @@
       }
       document.documentElement.style.setProperty('--hz', `${hz}px`);
       const rng = rngFrom(20261125);
+      const lrng = rngFrom(20261224); // December lights, kept apart so the village stays the same
       const k = Math.min(clamp(W / 560, 0.85, 1.35), clamp((hz - top0) / 80, 0.45, 1.35), sideways ? 0.9 : 9);
       const o = [];
 
@@ -2550,6 +3115,14 @@
         o.push(`<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${(wallH + 40).toFixed(1)}" fill="${color}"/>`);
         o.push(`<path d="M${(x - 3).toFixed(1)} ${top.toFixed(1)} L${(x + w / 2).toFixed(1)} ${(top - roofH).toFixed(1)} L${(x + w + 3).toFixed(1)} ${top.toFixed(1)} Z" fill="${color}"/>`);
         o.push(`<path d="M${(x - 4).toFixed(1)} ${(top + 1).toFixed(1)} L${(x + w / 2).toFixed(1)} ${(top - roofH - 1.5).toFixed(1)} L${(x + w + 4).toFixed(1)} ${(top + 1).toFixed(1)} L${(x + w + 1).toFixed(1)} ${(top + 3.5).toFixed(1)} L${(x + w / 2).toFixed(1)} ${(top - roofH + 4).toFixed(1)} L${(x - 1).toFixed(1)} ${(top + 3.5).toFixed(1)} Z" fill="#98a1cd"/>`);
+        // December: strings of lights along some of the roofs.
+        if (lrng() < 0.55) {
+          const n = Math.max(3, Math.round(w / (6.5 * k)));
+          for (let i = 0; i <= n; i++) {
+            const f = i / n, bx = x + w * f, by = top - roofH * (1 - Math.abs(f * 2 - 1)) + 3.2 * k;
+            o.push(`<circle class="bulb" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${(1.3 * k).toFixed(2)}" fill="${BULB_COLORS[i % 4]}" style="--d:${(1.8 + lrng() * 1.6).toFixed(1)}s;animation-delay:-${(lrng() * 3).toFixed(1)}s"/>`);
+          }
+        }
         // Windows
         const rows = wallH > 30 * k ? 2 : 1;
         const cols = Math.max(1, Math.floor(w / (15 * k)));
@@ -2661,6 +3234,472 @@
     };
 
     /* =======================================================================
+       December: the advent house. One window a day, each with something new
+       for the kitten to wear in the snowfield. Opening windows on their own
+       day, several days in a row, earns bonus outfits too. The words on the
+       cards are in DOORS, at the top of this script. A note added to
+       messages.json for a December date also shows up in that day's window.
+       ======================================================================= */
+    const ADVENT_YEAR = 2026;
+
+    // Everything the kitten can wear: [id, slot, name, unlocked by]. A number
+    // is that day's window, 's3' a 3-day streak, 0 means always there.
+    const ITEMS = [
+      ['ginger', 'fur', 'Ginger', 0], ['scarf', 'neck', 'Red scarf', 0],
+      ['santa', 'hat', 'Santa hat', 1], ['cocoa', 'fur', 'Cocoa', 2], ['mittens', 'paws', 'Mittens', 3],
+      ['blossom', 'hat', 'Cherry blossom', 4], ['horns', 'hat', 'Čert horns', 5], ['halo', 'hat', 'Halo', 6],
+      ['snow', 'fur', 'Snow white', 7], ['gingerbread', 'fur', 'Gingerbread', 8], ['lights', 'neck', 'Fairy lights', 9],
+      ['beanie', 'hat', 'Bobble hat', 10], ['green', 'neck', 'Green scarf', 11], ['frost', 'fur', 'Frost', 12],
+      ['midnight', 'fur', 'Midnight', 13], ['bow', 'hat', 'Gift bow', 14], ['earmuffs', 'hat', 'Earmuffs', 15],
+      ['candycane', 'fur', 'Candy cane', 16], ['bell', 'neck', 'Jingle bell', 17], ['mistletoe', 'hat', 'Mistletoe', 18],
+      ['bowtie', 'neck', 'Bow tie', 19], ['carp', 'hat', 'Carp hat', 20], ['star', 'hat', 'Star', 21],
+      ['antlers', 'hat', 'Antlers', 22], ['sweater', 'coat', 'Christmas sweater', 23], ['golden', 'fur', 'Golden', 24],
+      ['stripes', 'neck', 'Striped scarf', 's3'], ['crown', 'hat', 'Crown', 's7'],
+      ['aurora', 'fur', 'Aurora', 's14'], ['snowsweater', 'coat', 'Snowflake sweater', 's21'],
+    ].map(([id, slot, name, by]) => ({ id, slot, name, day: typeof by === 'number' ? by : 0, streak: typeof by === 'string' ? +by.slice(1) : 0 }));
+    const ITEM = Object.fromEntries(ITEMS.map((it) => [it.id, it]));
+    const DOOR_ITEM = Object.fromEntries(ITEMS.filter((it) => it.day).map((it) => [it.day, it]));
+    const STREAK_ITEMS = ITEMS.filter((it) => it.streak);
+    const SECTIONS = [['Hats', ['hat']], ['Scarves & collars', ['neck']], ['Fur', ['fur']], ['Cosy extras', ['coat', 'paws']]];
+    const BARE = { fur: 'ginger', hat: null, neck: null, coat: null, paws: null };
+    const DEFAULT_LOOK = { ...BARE, neck: 'scarf' };
+
+    // What the kitten wears, checked against what's unlocked.
+    function getLook(s = streak()) {
+      const saved = store.get('outfit', null) || {};
+      const look = { ...DEFAULT_LOOK };
+      for (const slot in look) {
+        const id = saved[slot];
+        if (id === null) look[slot] = slot === 'fur' ? 'ginger' : null;
+        else if (ITEM[id] && ITEM[id].slot === slot && owns(ITEM[id], s)) look[slot] = id;
+      }
+      return look;
+    }
+    const kitOpts = (look) => ({ hat: look.hat, neck: look.neck, coat: look.coat, paws: PAWS[look.paws] });
+    const lookPal = (look) => PAL[look.fur] || PAL.ginger;
+    const lookArt = (look) => artFront(lookPal(look), kitOpts(look));
+
+    // Behind each window: a kitten trying on that day's present.
+    const ROOM = '<rect x="-30" y="84" width="160" height="60" fill="#f0d6b4"/><rect x="-30" y="84" width="160" height="2.4" fill="#fff4e2"/>';
+    function windowSvg(k, cls = '') {
+      const look = { ...BARE, [DOOR_ITEM[k].slot]: DOOR_ITEM[k].id };
+      if (k !== 24) return `<svg class="${cls}" viewBox="-5 -17 110 110" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ROOM}${lookArt(look)}</svg>`;
+      // The front door opens onto the Christmas tree.
+      const orn = [[30, 72, 0], [44, 63, 1], [60, 70, 2], [71, 76, 3], [53, 56, 1], [38, 42, 2], [56, 36, 0], [64, 46, 1], [46, 28, 3], [44, 12, 0], [56, 8, 2]];
+      const tree = artPine() + orn.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${BULB_COLORS[c]}"/><circle cx="${x - 1}" cy="${y - 1.2}" r="1.1" fill="#fff" opacity=".7"/>`).join('')
+        + `<circle cx="50" cy="-20" r="15" fill="url(#gHalo)"/><path d="${STAR}" transform="translate(50 -20)" fill="#ffd36b" ${OUT}/>`;
+      return `<svg class="${cls}" viewBox="-5 -116 110 210" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ROOM}
+        <g transform="translate(50 82) scale(1.55) translate(-50 -88)">${tree}</g>${lookArt(look)}</svg>`;
+    }
+
+    // Where each window sits on the house, row by row, scrambled the way
+    // advent calendars are. The front door (24) fills the bottom middle.
+    const LAYOUT = [
+      [7, 15, 2, 19, 11],
+      [21, 4, 13, 9, 17],
+      [12, 18, 1, 22, 5],
+      [3, 10, 24, 16, 20],
+      [14, 23, 24, 6, 8],
+    ];
+    // Painted doors: [door, number, perforation].
+    const PAINT = [
+      ['#b23a48', '#ffe9c9', 'rgba(255, 233, 201, .38)'],
+      ['#2f6b5e', '#fff1d6', 'rgba(255, 241, 214, .34)'],
+      ['#efe2c6', '#9a3340', 'rgba(154, 51, 64, .3)'],
+      ['#3f4f95', '#ffe3ad', 'rgba(255, 227, 173, .34)'],
+      ['#6b3f74', '#ffdcb0', 'rgba(255, 220, 176, .34)'],
+    ];
+    const FRONT_DOOR = `<svg viewBox="0 0 100 216" aria-hidden="true">
+      <path d="M16 198 V146 Q16 138 24 138 H76 Q84 138 84 146 V198 Z" fill="none" stroke="#4a2b20" stroke-width="3" opacity=".55"/>
+      <circle cx="50" cy="64" r="21" fill="none" stroke="#2f5b4b" stroke-width="10"/>
+      <circle cx="50" cy="64" r="21" fill="none" stroke="#3f7a62" stroke-width="4" stroke-dasharray="3 5"/>
+      <g fill="#d6404b"><circle cx="34" cy="54" r="2.8"/><circle cx="64" cy="50" r="2.8"/><circle cx="69" cy="72" r="2.8"/><circle cx="37" cy="79" r="2.8"/><circle cx="50" cy="43" r="2.8"/></g>
+      <path d="M50 85 l-9 13 h5.6 l3.4 -6 3.4 6 h5.6 z" fill="#c8404b"/><path d="M50 86 q-11 -9 -13 -2 q0 4 13 2 q11 -9 13 -2 q0 4 -13 2z" fill="#e2626c"/>
+      <rect x="31" y="106" width="38" height="25" rx="5" fill="#e9c46a"/>
+      <text x="50" y="125.5" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="600" font-size="20" fill="#6c4334">24</text>
+      <circle cx="79" cy="156" r="4.2" fill="#e9c46a"/>
+    </svg>`;
+
+    // The roof: a snowy gable with lights along its edges, a chimney, and an
+    // attic window whose candle burns on days the streak is lit.
+    function roofArt() {
+      const edge = (t, side) => [340 + side * 316 * t, 34 + 130 * t]; // along the inner roof edge
+      let wire = '', lights = '';
+      for (const side of [-1, 1]) {
+        const pts = [];
+        for (let i = 0; i <= 8; i++) pts.push(edge(0.06 + i * 0.11, side));
+        wire += `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+        pts.forEach(([x, y], i) => {
+          if (i) {
+            const [px, py] = pts[i - 1];
+            wire += ` Q${((x + px) / 2).toFixed(1)} ${((y + py) / 2 + 12).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+            const bx = (x + px) / 2, by = (y + py) / 2 + 10;
+            lights += `<ellipse class="bulb" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="5" ry="6.4" fill="${BULB_COLORS[(i + (side > 0 ? 2 : 0)) % 4]}" style="--d:${(2 + (i % 3) * 0.45).toFixed(2)}s;animation-delay:-${((i * 0.61 + side) % 2.4 + 2.4).toFixed(2)}s"/>`;
+          }
+        });
+      }
+      return `<g class="h-smoke"><circle cx="487" cy="6" r="9"/><circle cx="492" cy="6" r="11"/><circle cx="482" cy="6" r="10"/></g>
+        <rect x="466" y="26" width="42" height="84" fill="#8b5848"/>
+        <path d="M466 46 H508 M466 68 H508" stroke="#6f4434" stroke-width="2.4"/>
+        <rect x="460" y="16" width="54" height="15" rx="7" fill="#f3f6fd"/>
+        <path d="M28 151 L340 30 L652 151 Z" fill="#c58758"/>
+        <path d="M70 135 H610 M120 115 H560 M171 95 H509 M222 75 H458 M273 55 H407" stroke="rgba(105, 58, 34, .3)" stroke-width="2"/>
+        <circle cx="340" cy="106" r="31" fill="#f1e6d2"/>
+        <circle cx="340" cy="106" r="25" fill="#262a55"/>
+        <circle class="attic-glow" cx="340" cy="106" r="25" fill="url(#gWin)"/>
+        <rect x="333" y="104" width="14" height="20" rx="2.5" fill="#f4efe7"/>
+        <rect x="328" y="122" width="24" height="5" rx="2.5" fill="#c9952f"/>
+        <path class="attic-flame" d="M340 88 q6.5 8 0 15 q-6.5 -7 0 -15z" fill="#ffc94d"/>
+        <path d="M-4 164 L340 4 L684 164 L656 164 L340 34 L24 164 Z" fill="#4c4264"/>
+        <path d="M-12 160 L340 -6 L692 160 Q688 170 678 166 L340 20 L2 166 Q-8 170 -12 160 Z" fill="#eef2fb"/>
+        <path d="M340 -6 L692 160 Q688 170 678 166 L340 20 Z" fill="#cfd6ee"/>
+        <path d="${wire}" fill="none" stroke="#2b3050" stroke-width="2"/>${lights}`;
+    }
+
+    /* ---- Days, doors and the streak ---- */
+    const Cal = { built: false, doors: [], notes: {}, day: -1 };
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const decDate = (k) => new Date(ADVENT_YEAR, 11, k);
+    // 0 before December, the date during it, 32 once it's over.
+    function adventDay(d = today()) {
+      if (d.getFullYear() !== ADVENT_YEAR) return d.getFullYear() > ADVENT_YEAR ? 32 : 0;
+      return d.getMonth() < 11 ? 0 : d.getDate();
+    }
+    const openedDoors = () => store.get('doors', {});
+    const onTime = (doors, k) => doors[k] === ymd(decDate(k));
+
+    // The streak counts windows opened on their own day, in a row. Today's
+    // window keeps it alive until midnight, so it only breaks the day after.
+    function streak() {
+      const doors = openedDoors(), day = adventDay(), t = Math.min(day, 24);
+      const done = t >= 1 && onTime(doors, t);
+      let n = 0;
+      for (let k = done ? t : t - 1; k >= 1 && onTime(doors, k); k--) n++;
+      let best = 0, run = 0;
+      for (let k = 1; k <= 24; k++) { run = onTime(doors, k) ? run + 1 : 0; best = Math.max(best, run); }
+      return { t, n, best, done, over: day > 24, count: Object.keys(doors).length };
+    }
+    function owns(it, s) {
+      if (it.day) return !!openedDoors()[it.day];
+      if (it.streak) return (s || streak()).best >= it.streak;
+      return true;
+    }
+    const lockText = (it) => (it.day ? `Dec ${it.day}` : `${it.streak} in a row`);
+
+    function buildCal() {
+      const pos = {};
+      LAYOUT.forEach((row, r) => row.forEach((k, c) => { if (!pos[k]) pos[k] = [r + 1, c + 1]; }));
+      let html = '';
+      for (let k = 1; k <= 24; k++) {
+        const [r, c] = pos[k];
+        const [bg, num, dash] = PAINT[(k * 3 + 1) % PAINT.length];
+        html += `<button class="door${k === 24 ? ' front' : ''}" type="button" data-day="${k}" style="grid-area:${r} / ${c}${k === 24 ? ' / span 2' : ''};--c:${bg};--n:${num};--d:${dash}">`
+          + `<span class="d-in"></span><span class="d-leaf"><span class="f">${k === 24 ? FRONT_DOOR : k}</span><span class="b"></span></span></button>`;
+      }
+      $('calWall').innerHTML = html;
+      $('calRoof').innerHTML = roofArt();
+      Cal.doors = [...$('calWall').children];
+      Cal.built = true;
+      refreshCal();
+    }
+
+    // What's behind a window is only drawn once it's open: no peeking.
+    function fillDoor(el, k) {
+      const box = el.querySelector('.d-in');
+      if (!box.firstChild) box.innerHTML = `${windowSvg(k)}<span class="d-tag">${k}</span>`;
+    }
+
+    function refreshCal() {
+      if (!Cal.built) return;
+      const doors = openedDoors(), t = adventDay();
+      Cal.day = t;
+      for (const el of Cal.doors) {
+        const k = +el.dataset.day, open = !!doors[k];
+        if (open) fillDoor(el, k);
+        el.classList.toggle('open', open);
+        el.classList.toggle('today', !open && k === t);
+        el.classList.toggle('missed', !open && k < t);
+        el.classList.toggle('locked', !open && k > t);
+        const wait = daysBetween(today(), decDate(k));
+        el.setAttribute('aria-label', `December ${k}: ${open ? DOOR_ITEM[k].name : k === t ? 'today’s window, open it'
+          : k < t ? 'not opened yet' : wait === 1 ? 'opens tomorrow' : `opens in ${wait} days`}`);
+      }
+      updateStreak();
+      updateCalHud();
+      updateWardButtons();
+    }
+
+    function updateCalHud() {
+      const day = adventDay(), s = streak();
+      let txt;
+      if (day === 0) {
+        const w = daysBetween(today(), decDate(1));
+        txt = w === 1 ? 'first window tomorrow ✨' : `opens in ${w} days`;
+      } else if (day <= 24 && !openedDoors()[day]) txt = `window ${day} is waiting ✨`;
+      else txt = `${s.count} of 24 open`;
+      $('calCnt').textContent = txt;
+    }
+
+    function updateStreak(bump) {
+      const s = streak(), btn = $('streakBtn');
+      btn.hidden = s.t < 1;
+      const state = s.over ? (s.n ? 'lit' : 'out') : s.done ? 'lit' : s.n ? 'wait' : 'out';
+      btn.classList.remove('lit', 'wait', 'out');
+      btn.classList.add(state);
+      $('streakN').textContent = String(s.n);
+      btn.setAttribute('aria-label', `Streak: ${s.n} ${dayWord(s.n)} in a row`);
+      if (bump) { btn.classList.remove('bump'); void btn.offsetWidth; btn.classList.add('bump'); }
+      $('cal').classList.toggle('lit', state === 'lit');
+      $('toCalDot').hidden = !(s.t >= 1 && !s.over && !openedDoors()[s.t]);
+      if (!$('streakPop').hidden) fillStreakPop(s);
+    }
+
+    function fillStreakPop(s = streak()) {
+      const next = STREAK_ITEMS.find((it) => it.streak > s.best);
+      const bonus = next ? `next bonus: ${next.name} at ${next.streak} in a row` : 'every streak bonus unlocked 🎉';
+      let main;
+      if (s.over) main = `Best streak: ${s.best} ${dayWord(s.best)} 🔥`;
+      else if (s.done) main = `${s.n} ${dayWord(s.n)} in a row 🔥`;
+      else if (s.n) main = `Open window ${s.t} to keep your ${s.n}-day streak!`;
+      else main = 'Open today’s window to start a streak 🔥';
+      $('streakPop').innerHTML = `${main}<small>${s.over ? `${s.count} of 24 windows opened` : bonus}</small>`;
+    }
+    function toggleStreakPop(force) {
+      const pop = $('streakPop'), show = force === undefined ? pop.hidden : force;
+      if (show) fillStreakPop();
+      pop.hidden = !show;
+      $('streakBtn').setAttribute('aria-expanded', String(show));
+    }
+
+    function tapDoor(el) {
+      Snd.unlock();
+      const k = +el.dataset.day, doors = openedDoors(), t = adventDay();
+      if (doors[k]) { showCard(k, el, null); return; }
+      if (k > t) {
+        el.classList.remove('nope');
+        void el.offsetWidth;
+        el.classList.add('nope');
+        Snd.thud();
+        const w = daysBetween(today(), decDate(k)), r = el.getBoundingClientRect();
+        say(w === 1 ? 'tomorrow! ✨' : `in ${w} sleeps 🐾`, r.left + r.width / 2, r.top);
+        return;
+      }
+      const before = streak();
+      doors[k] = ymd(today());
+      store.set('doors', doors);
+      fillDoor(el, k);
+      el.classList.remove('today', 'missed', 'locked');
+      el.classList.add('open');
+      const after = streak();
+      const grew = after.n > before.n;
+      const bonus = STREAK_ITEMS.find((it) => after.best >= it.streak && before.best < it.streak) || null;
+      refreshCal();
+      updateStreak(grew);
+      Snd.chime([784, 988, 1175, 1568], 0.08, 0.07);
+      const r = el.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, !!bonus);
+      announce(`December ${k}: ${DOOR_ITEM[k].name}`);
+      setTimeout(() => showCard(k, el, k === t ? { n: after.n, bonus } : null), REDUCED ? 60 : 800);
+    }
+
+    function burst(x, y, big) {
+      const layer = $('bubbles'), n = big ? 16 : 10;
+      for (let i = 0; i < n; i++) {
+        const s = document.createElement('span');
+        s.className = big && i % 2 ? 'spk h' : 'spk';
+        const a = (i / n) * Math.PI * 2, d = big ? 70 : 46;
+        s.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d * 0.85).toFixed(0)}px;animation-delay:${i * 16}ms`;
+        layer.appendChild(s);
+        setTimeout(() => s.remove(), 1100);
+      }
+    }
+
+    /* ---- The card: what's behind a window ---- */
+    let cardDoor = null, cardFrom = null;
+    function showCard(k, from, fresh) {
+      const it = DOOR_ITEM[k], left = 23 - k;
+      const title = ((DOORS[k] && DOORS[k].title) || '').trim();
+      const text = ((DOORS[k] && DOORS[k].text) || '').trim();
+      cardDoor = k;
+      cardFrom = from;
+      $('cWin').className = `c-win${k === 24 ? ' tall' : ''}`;
+      $('cWin').innerHTML = windowSvg(k, 'deco');
+      $('cEye').textContent = `December ${k} · ${left > 1 ? `${left} sleeps until home` : left === 1 ? 'one more sleep' : left === 0 ? 'home day' : 'Christmas Eve'}`;
+      // An unwritten day falls back to the outfit's name as its title.
+      $('cTitle').textContent = title || it.name;
+      $('cText').textContent = text;
+      $('cText').hidden = !text;
+      $('cGift').textContent = title ? `🎁 for your kitten: ${it.name}` : '🎁 new for your kitten';
+      const note = Cal.notes[ymd(decDate(k))];
+      $('cNote').hidden = !note;
+      if (note) {
+        $('cNote').textContent = note;
+        $('cNote').insertAdjacentHTML('beforeend', '<small>tvůj Jakub 🩵</small>');
+      }
+      const st = $('cStreak');
+      st.hidden = !fresh;
+      if (fresh) {
+        st.textContent = fresh.n > 1 ? `🔥 ${fresh.n} days in a row!` : '🔥 Day one of your streak. See you tomorrow!';
+        if (fresh.bonus) st.textContent += ` Streak bonus: ${fresh.bonus.name} ✨`;
+      }
+      $('cWear').textContent = getLook()[it.slot] === it.id ? 'go play 🐾' : 'put it on 🐾';
+      $('veil').hidden = false;
+      $('cWear').focus({ preventScroll: true });
+      if (fresh && fresh.bonus) Snd.chime([1046.5, 1318.5, 1568, 2093], 0.12, 0.08);
+    }
+    function closeCard() {
+      if ($('veil').hidden) return;
+      $('veil').hidden = true;
+      if (cardFrom && cardFrom.isConnected) cardFrom.focus({ preventScroll: true });
+      cardFrom = null;
+    }
+    // "Put it on": dress the kitten and head out into the snow in it.
+    function wearFromCard() {
+      const it = DOOR_ITEM[cardDoor];
+      if (!it) return;
+      if (getLook()[it.slot] !== it.id) { setLook(it.slot, it.id); applyLook(); }
+      closeCard();
+      setView('game', true);
+    }
+
+    /* ---- The wardrobe ---- */
+    const Ward = { timer: 0, turn: 0, changed: false };
+    function setLook(slot, id) {
+      const look = getLook();
+      look[slot] = id;
+      store.set('outfit', look);
+    }
+    // Redraw every kitten wearing the outfit: the hero, the HUD and the track.
+    function applyLook() {
+      updateWardButtons();
+      if (G.L) { buildBoard(); layoutBoard(); updateHud(); }
+      renderTimer();
+    }
+    function updateWardButtons() {
+      const look = getLook(), seen = store.get('seen', []);
+      const fresh = ITEMS.some((it) => (it.day || it.streak) && owns(it) && !seen.includes(it.id));
+      for (const id of ['wardG', 'wardC']) {
+        $(id).querySelector('svg').innerHTML = lookArt(look);
+        $(id).querySelector('.dot').hidden = !fresh;
+      }
+    }
+    function openWardrobe() {
+      Snd.unlock();
+      toggleStreakPop(false);
+      Ward.turn = 0;
+      renderWardrobe();
+      $('wardVeil').hidden = false;
+      $('wDone').focus({ preventScroll: true });
+      clearInterval(Ward.timer);
+      if (!REDUCED) Ward.timer = setInterval(() => turnModel(++Ward.turn), 1400);
+      store.set('seen', ITEMS.filter((it) => owns(it)).map((it) => it.id));
+      updateWardButtons();
+    }
+    function closeWardrobe() {
+      if ($('wardVeil').hidden) return;
+      $('wardVeil').hidden = true;
+      clearInterval(Ward.timer);
+      if (Ward.changed) { Ward.changed = false; applyLook(); }
+    }
+    // The model turns round so the outfit shows from every side.
+    function turnModel(i) {
+      const g = $('wModel').firstElementChild;
+      if (!g) return;
+      const step = i % 4, show = [0, 1, 2, 1][step];
+      [...g.children].forEach((v, j) => { v.style.display = j === show ? '' : 'none'; });
+      g.setAttribute('transform', step === 3 ? 'translate(100 0) scale(-1 1)' : '');
+    }
+    function renderWardrobe() {
+      const s = streak(), look = getLook(s), p = lookPal(look), o = kitOpts(look);
+      $('wModel').innerHTML = `<g>${artFront(p, o)}${artSide(p, o)}${artBack(p, o)}</g>`;
+      turnModel(Ward.turn);
+      let html = '';
+      for (const [title, slots] of SECTIONS) {
+        html += `<div class="w-h">${title}</div><div class="w-grid">`;
+        for (const it of ITEMS.filter((x) => slots.includes(x.slot))) {
+          if (!owns(it, s)) {
+            html += `<button class="w-item locked" type="button" disabled aria-label="${it.name}: ${lockText(it)}"><svg class="w-pic" viewBox="14 28 72 72" aria-hidden="true">${artGift()}</svg><span class="w-name">${lockText(it)}</span></button>`;
+            continue;
+          }
+          const on = look[it.slot] === it.id;
+          html += `<button class="w-item${on ? ' on' : ''}" type="button" data-id="${it.id}" aria-pressed="${on}"><svg class="w-pic" viewBox="6 -16 88 108" aria-hidden="true">${lookArt({ ...look, [it.slot]: it.id })}</svg><span class="w-name">${it.name}</span></button>`;
+        }
+        html += '</div>';
+      }
+      $('wList').innerHTML = html;
+    }
+    function tapWardrobe(e) {
+      const b = e.target.closest('.w-item[data-id]');
+      if (!b) return;
+      const it = ITEM[b.dataset.id], look = getLook();
+      // Tapping what's already on takes it off (fur always stays on).
+      setLook(it.slot, look[it.slot] === it.id && it.slot !== 'fur' ? null : it.id);
+      Ward.changed = true;
+      Snd.chime([1318.5, 1760], 0.06, 0.05);
+      const top = $('wList').scrollTop;
+      renderWardrobe();
+      $('wList').scrollTop = top;
+      const again = $('wList').querySelector(`[data-id="${it.id}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }
+
+    // The lost kittens in the snowfield borrow from the wardrobe too.
+    function followerLooks(L) {
+      const s = streak();
+      const hats = ITEMS.filter((it) => it.slot === 'hat' && owns(it, s)).map((it) => it.id);
+      const necks = ['lights', 'bell', 'bowtie'].filter((id) => owns(ITEM[id], s));
+      return L.kittens.map((k, j) => {
+        const r = rngFrom(L.n * 977 + j * 131 + 5);
+        return { hat: hats.length && r() < 0.6 ? pick(hats, r) : null, neck: necks.length && r() < 0.3 ? pick(necks, r) : null };
+      });
+    }
+
+    /* ---- Two views: the advent house and the snowfield ---- */
+    function setView(v, animate) {
+      if (document.body.dataset.view === v) return;
+      document.body.dataset.view = v;
+      store.set('view', v);
+      toggleStreakPop(false);
+      if (animate) Snd.whoosh();
+      if (v === 'game') relayoutGame(); else layoutCal();
+      buildScene();
+    }
+    function relayoutGame() {
+      if (!G.L || document.body.dataset.view !== 'game') return;
+      const tx = chooseTx();
+      if (tx !== G.tx) { G.tx = tx; buildBoard(); updateHud(); }
+      layoutBoard();
+      placeBanner();
+    }
+    function layoutCal() {
+      const wrap = $('calWrap'), w = wrap.clientWidth, h = wrap.clientHeight;
+      if (!w || !h) return;
+      $('cal').style.setProperty('--u', `${Math.min(w / 6.5, h / 8.04, 92).toFixed(2)}px`);
+    }
+    // Where the scene's horizon should sit: behind the roof, or the snowfield.
+    function stageRect() {
+      if (document.body.dataset.view === 'game') return maxFieldRect();
+      const r = $('cal').getBoundingClientRect();
+      return { left: r.left, top: r.top + r.height * 0.1, width: r.width, height: r.height };
+    }
+    // A new day (midnight, or coming back to the tab) brings a new window.
+    function checkDay() {
+      if (Cal.day !== adventDay()) onResize();
+      refreshCal();
+    }
+    function loadNotes() {
+      if (location.protocol === 'file:') return;
+      fetch('messages.json', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : []))
+        .then((list) => {
+          if (!Array.isArray(list)) return;
+          for (const m of list) if (m && typeof m.date === 'string' && typeof m.text === 'string') Cal.notes[m.date] = m.text;
+        })
+        .catch(() => { /* the windows work without notes */ });
+    }
+
+    /* =======================================================================
        Wiring it all up
        ======================================================================= */
     let lastT = performance.now();
@@ -2676,26 +3715,49 @@
     let resizeTimer = 0;
     function onResize() {
       Snow.resize();
-      if (G.L) {
-        const tx = chooseTx();
-        if (tx !== G.tx) { G.tx = tx; buildBoard(); updateHud(); }
-        layoutBoard();
-        placeBanner();
-      }
-      buildScene();
       renderTimer();
+      relayoutGame();
+      layoutCal();
+      buildScene();
     }
 
     function init() {
-      $('hudKitL').innerHTML = artFront(PAL.grey, { hat: true });
-      $('hudKitR').innerHTML = artFront(PAL.black);
+      $('calKitL').innerHTML = artFront(PAL.grey, { hat: true });
       $('soundBtn').setAttribute('aria-pressed', String(Snd.on));
+      // In December the page opens on the advent house whenever today's
+      // window is still shut; otherwise wherever she was last.
+      const day = adventDay();
+      const waiting = day >= 1 && day <= 24 && !openedDoors()[day];
+      document.body.dataset.view = !waiting && store.get('view', 'cal') === 'game' ? 'game' : 'cal';
       Snow.resize();
       renderTimer();
+      buildCal();
+      layoutCal();
       const n = Math.max(1, parseInt(store.get('n', 1), 10) || 1);
       const cur = store.get('cur', null);
       loadLevel(n, cur && cur.n === n ? cur.path : null);
       buildScene();
+      requestAnimationFrame(() => requestAnimationFrame(() => $('cal').classList.add('ready')));
+      if (PREVIEW) {
+        $('previewTag').hidden = false;
+        $('previewTag').textContent = `preview · ${PREVIEW.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+      }
+      loadNotes();
+
+      $('calWall').addEventListener('click', (e) => { const d = e.target.closest('.door'); if (d) tapDoor(d); });
+      $('toGame').addEventListener('click', () => { Snd.unlock(); setView('game', true); });
+      $('toCal').addEventListener('click', () => { Snd.unlock(); setView('cal', true); });
+      $('streakBtn').addEventListener('click', () => { Snd.unlock(); toggleStreakPop(); });
+      $('streakBtn').addEventListener('animationend', () => $('streakBtn').classList.remove('bump'));
+      document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#streakBtn, #streakPop')) toggleStreakPop(false); });
+      $('cWear').addEventListener('click', wearFromCard);
+      $('cClose').addEventListener('click', closeCard);
+      $('veil').addEventListener('click', (e) => { if (e.target === $('veil')) closeCard(); });
+      $('wardG').addEventListener('click', openWardrobe);
+      $('wardC').addEventListener('click', openWardrobe);
+      $('wList').addEventListener('click', tapWardrobe);
+      $('wDone').addEventListener('click', closeWardrobe);
+      $('wardVeil').addEventListener('click', (e) => { if (e.target === $('wardVeil')) closeWardrobe(); });
 
       const board = $('board');
       board.addEventListener('pointerdown', onPointerDown);
@@ -2720,8 +3782,7 @@
         const r = el.getBoundingClientRect();
         say(pick(words), r.left + r.width / 2, r.top);
       });
-      hello($('hudKitL'), ['brrr ❄️', 'nice hat, right?', 'mňau!']);
-      hello($('hudKitR'), ['prrr', 'mrrp?', 'ťuťuťu']);
+      hello($('calKitL'), ['brrr ❄️', 'which one is today?', 'mňau!']);
       $('scene').addEventListener('pointerdown', (e) => {
         const t = e.target.closest('[data-say]');
         if (!t) return;
@@ -2736,7 +3797,7 @@
         say(`${st.done} days walked · ${st.days} to go 🐾`, r.left + r.width / 2, r.top);
       });
       window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(onResize, 120); });
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastT = performance.now(); renderTimer(); } });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastT = performance.now(); checkDay(); } });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize);
       requestAnimationFrame(tick);
     }
