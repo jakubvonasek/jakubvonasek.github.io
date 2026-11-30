@@ -1022,7 +1022,21 @@
       const d = parseInt(QUERY.get('day'), 10);
       return d >= 1 && d <= 31 ? new Date(2026, 11, d, 12) : null;
     })();
-    const today = () => (PREVIEW ? new Date(PREVIEW) : new Date());
+    // Days turn over at midnight in Prague, wherever Emi is: each window
+    // opens for her at the same moment it does at home (6 pm in Toronto).
+    function pragueNow() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Europe/Prague', year: 'numeric', month: 'numeric', day: 'numeric',
+          hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23',
+        }).formatToParts(new Date());
+        const v = (type) => +parts.find((p) => p.type === type).value;
+        return new Date(v('year'), v('month') - 1, v('day'), v('hour') % 24, v('minute'), v('second'));
+      } catch (e) {
+        return new Date();
+      }
+    }
+    const today = () => (PREVIEW ? new Date(PREVIEW) : pragueNow());
 
     // Progress lives in localStorage, which can throw (private mode, blocked
     // site data). Every access is guarded; without it the game just forgets.
@@ -1123,7 +1137,7 @@
       // brings a new window on the advent house too.
       clearTimeout(midnightTimer);
       if (PREVIEW) return;
-      const now = new Date();
+      const now = today();
       const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
       midnightTimer = setTimeout(checkDay, next - now);
     }
