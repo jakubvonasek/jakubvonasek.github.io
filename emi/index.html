@@ -570,6 +570,43 @@
   .door.front::after { display: none; }
   .door.front .f { background: linear-gradient(180deg, #7c4c39, #5d372a); outline: none; }
   .door.front .f svg { width: 100%; height: 100%; }
+  .gift0 {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: calc(var(--u) * .02);
+    width: calc(var(--u) * 1.05);
+    height: calc(var(--u) * 1.1);
+    margin-left: calc(var(--u) * -.525);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    filter: drop-shadow(0 calc(var(--u) * .05) calc(var(--u) * .08) rgba(10, 12, 40, .35));
+  }
+  .gift0 svg { position: relative; width: 100%; height: 100%; overflow: visible; }
+  .gift0.ready::before { /* a warm glow while it waits */
+    content: "";
+    position: absolute;
+    inset: -25%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 214, 140, .6), rgba(255, 214, 140, 0));
+    animation: flicker 2s ease-in-out infinite;
+  }
+  .gift0.ready svg { animation: giftHop 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes giftHop {
+    0%, 70%, 100% { transform: none; }
+    78% { transform: translateY(-8%) rotate(-4deg); }
+    86% { transform: none; }
+    92% { transform: translateY(-3%) rotate(2deg); }
+  }
+  .gift0 .lid { transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); transform-box: fill-box; transform-origin: 0% 100%; }
+  .gift0.open .lid { transform: translate(-12%, -40%) rotate(-24deg); }
+  .gift0 .g-peek { opacity: 0; transition: opacity .3s ease .25s; }
+  .gift0.open .g-peek { opacity: 1; }
+  .gift0.nope { animation: nope .45s ease; transform-origin: 50% 100%; }
+  .gift0:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; border-radius: 12px; }
   .bulb { animation: bulb var(--d, 2.6s) ease-in-out infinite; }
   @keyframes bulb { 50% { opacity: .4; } }
   .attic-glow, .attic-flame { opacity: 0; transition: opacity .8s ease; }
@@ -855,6 +892,7 @@
             <path d="M0 62 V36 Q40 18 92 27 Q150 12 214 25 Q262 15 300 24 Q330 34 362 33 Q394 34 424 24 Q462 15 510 25 Q574 12 632 27 Q684 18 724 36 V62 Z" fill="#eef3fb"/>
             <path d="M40 30 Q92 20 150 22 M560 22 Q622 20 680 30" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/>
           </svg>
+          <button class="gift0" id="gift0" type="button" aria-label="A bonus present"><svg viewBox="12 22 76 72" aria-hidden="true"></svg></button>
         </div>
       </div>
       <div class="hud">
@@ -946,11 +984,13 @@
        ✏️  What Emi reads when she opens each advent window.
        title: the big line on the card. text: the message under it.
        Write between the backticks: ' and " are fine, and line breaks are
-       kept. A day left empty just shows the name of its outfit.
+       kept. A day left empty just shows the name of its outfit. The first
+       line is the bonus present on the doorstep, there from December 1.
        ======================================================================= */
-    const DOORS = [null,
+    const DOORS = [
+      { title: `Blondata kocicka`, text: `PFFFF Pufitko tesila ses na dnesni darek? Zde mas blondatou kocicku at muzes hrat jako TY ❤️` }, //  0 · bonus present on the doorstep · Blonde fur
       { title: `Santuv cepec`, text: `Ahojky kotatko zde je Tvuj adventni kalendar a s nim i prvni darek. Kocicku nyni muzes dole v menu obliknout a tlapkou zas vyrazit zpet do hry! ❤️🥹` }, //  1 Dec · Santa hat
-      { title: `Blondata kocicka`, text: `PFFFF Pufitko tesila ses na dnesni darek? Zde mas blondatou kocicku at muzes hrat jako TY ❤️` }, //  2 Dec · Blonde fur
+      { title: ``, text: `` }, //  2 Dec · Calico fur
       { title: `Rukavicky`, text: `Venku uz je fakt zima co? Na vem si rukavicky at nenastydnes srdiii ❤️` }, //  3 Dec · Mittens
       { title: ``, text: `` }, //  4 Dec · Cherry blossom (Barborka)
       { title: ``, text: `` }, //  5 Dec · Čert horns (Mikuláš evening)
@@ -3260,7 +3300,8 @@
     // is that day's window, 's3' a 3-day streak, 0 means always there.
     const ITEMS = [
       ['ginger', 'fur', 'Ginger', 0], ['scarf', 'neck', 'Red scarf', 0],
-      ['santa', 'hat', 'Santa hat', 1], ['blonde', 'fur', 'Blonde', 2], ['mittens', 'paws', 'Mittens', 3],
+      ['blonde', 'fur', 'Blonde', 'gift'],
+      ['santa', 'hat', 'Santa hat', 1], ['calico', 'fur', 'Calico', 2], ['mittens', 'paws', 'Mittens', 3],
       ['blossom', 'hat', 'Cherry blossom', 4], ['horns', 'hat', 'Čert horns', 5], ['halo', 'hat', 'Halo', 6],
       ['snow', 'fur', 'Snow white', 7], ['gingerbread', 'fur', 'Gingerbread', 8], ['lights', 'neck', 'Fairy lights', 9],
       ['beanie', 'hat', 'Bobble hat', 10], ['green', 'neck', 'Green scarf', 11], ['frost', 'fur', 'Frost', 12],
@@ -3270,9 +3311,15 @@
       ['antlers', 'hat', 'Antlers', 22], ['sweater', 'coat', 'Christmas sweater', 23], ['golden', 'fur', 'Golden', 24],
       ['stripes', 'neck', 'Striped scarf', 's3'], ['crown', 'hat', 'Crown', 's7'],
       ['aurora', 'fur', 'Aurora', 's14'], ['snowsweater', 'coat', 'Snowflake sweater', 's21'],
-    ].map(([id, slot, name, by]) => ({ id, slot, name, day: typeof by === 'number' ? by : 0, streak: typeof by === 'string' ? +by.slice(1) : 0 }));
+    ].map(([id, slot, name, by]) => ({
+      id, slot, name,
+      day: typeof by === 'number' ? by : 0,
+      streak: typeof by === 'string' && by[0] === 's' ? +by.slice(1) : 0,
+      gift: by === 'gift', // the bonus present on the doorstep
+    }));
     const ITEM = Object.fromEntries(ITEMS.map((it) => [it.id, it]));
     const DOOR_ITEM = Object.fromEntries(ITEMS.filter((it) => it.day).map((it) => [it.day, it]));
+    DOOR_ITEM[0] = ITEMS.find((it) => it.gift);
     const STREAK_ITEMS = ITEMS.filter((it) => it.streak);
     const SECTIONS = [['Hats', ['hat']], ['Scarves & collars', ['neck']], ['Fur', ['fur']], ['Cosy extras', ['coat', 'paws']]];
     const BARE = { fur: 'ginger', hat: null, neck: null, coat: null, paws: null };
@@ -3392,14 +3439,15 @@
       for (let k = done ? t : t - 1; k >= 1 && onTime(doors, k); k--) n++;
       let best = 0, run = 0;
       for (let k = 1; k <= 24; k++) { run = onTime(doors, k) ? run + 1 : 0; best = Math.max(best, run); }
-      return { t, n, best, done, over: day > 24, count: Object.keys(doors).length };
+      return { t, n, best, done, over: day > 24, count: Object.keys(doors).filter((k) => k !== '0').length };
     }
     function owns(it, s) {
+      if (it.gift) return !!openedDoors()[0];
       if (it.day) return !!openedDoors()[it.day];
       if (it.streak) return (s || streak()).best >= it.streak;
       return true;
     }
-    const lockText = (it) => (it.day ? `Dec ${it.day}` : `${it.streak} in a row`);
+    const lockText = (it) => (it.day ? `Dec ${it.day}` : it.gift ? 'bonus 🎁' : `${it.streak} in a row`);
 
     function buildCal() {
       const pos = {};
@@ -3439,9 +3487,51 @@
         el.setAttribute('aria-label', `December ${k}: ${open ? DOOR_ITEM[k].name : k === t ? 'today’s window, open it'
           : k < t ? 'not opened yet' : wait === 1 ? 'opens tomorrow' : `opens in ${wait} days`}`);
       }
+      refreshGift();
       updateStreak();
       updateCalHud();
       updateWardButtons();
+    }
+
+    // The bonus present on the doorstep: there from December 1, and once
+    // it's open a kitten peeks out of the box.
+    function giftArt() {
+      const p = PAL[DOOR_ITEM[0].id] || PAL.ginger;
+      return `<ellipse cx="50" cy="88" rx="30" ry="5" fill="#1e2560" opacity=".25"/>
+        <g class="g-peek" transform="translate(50 50) scale(.55) translate(-50 -63)">${artPeek(p)}</g>
+        <rect x="25" y="52" width="50" height="35" rx="4" fill="#c8404b" ${OUT}/><rect x="45" y="52" width="10" height="35" fill="#ffd36b"/>
+        <g class="lid"><rect x="21" y="43" width="58" height="13" rx="4" fill="#d6505b" ${OUT}/><rect x="45" y="43" width="10" height="13" fill="#ffd36b"/>
+          <path d="M50 43 Q36 28 33 38 Q32 46 50 43 Q64 28 67 38 Q68 46 50 43 Z" fill="#ffd36b" ${OUT}/>
+          <path d="M21.5 45 Q30 39.5 40 43 Q50 39 60 43 Q70 39.5 78.5 45 Q70 47.5 60 46.4 Q50 48.5 40 46.4 Q30 47.5 21.5 45 Z" fill="#f2f6fd"/></g>`;
+    }
+    function refreshGift() {
+      const el = $('gift0'), open = !!openedDoors()[0], ready = adventDay() >= 1;
+      if (!el.firstElementChild.firstChild) el.firstElementChild.innerHTML = giftArt();
+      el.classList.toggle('open', open);
+      el.classList.toggle('ready', !open && ready);
+      el.setAttribute('aria-label', open ? `Bonus present: ${DOOR_ITEM[0].name}` : ready ? 'A bonus present, open it' : 'A bonus present, opens tomorrow');
+    }
+    function tapGift() {
+      Snd.unlock();
+      const el = $('gift0'), doors = openedDoors();
+      if (doors[0]) { showCard(0, el, null); return; }
+      if (adventDay() < 1) {
+        el.classList.remove('nope');
+        void el.offsetWidth;
+        el.classList.add('nope');
+        Snd.thud();
+        const r = el.getBoundingClientRect();
+        say('tomorrow! ✨', r.left + r.width / 2, r.top);
+        return;
+      }
+      doors[0] = ymd(today());
+      store.set('doors', doors);
+      refreshCal();
+      Snd.chime([784, 988, 1175, 1568], 0.08, 0.07);
+      const r = el.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, true);
+      announce(`Bonus present: ${DOOR_ITEM[0].name}`);
+      setTimeout(() => showCard(0, el, null), REDUCED ? 60 : 700);
     }
 
     function updateCalHud() {
@@ -3539,7 +3629,8 @@
       cardFrom = from;
       $('cWin').className = `c-win${k === 24 ? ' tall' : ''}`;
       $('cWin').innerHTML = windowSvg(k, 'deco');
-      $('cEye').textContent = `December ${k} · ${left > 1 ? `${left} sleeps until home` : left === 1 ? 'one more sleep' : left === 0 ? 'home day' : 'Christmas Eve'}`;
+      $('cEye').textContent = k === 0 ? 'Bonus present 🎁'
+        : `December ${k} · ${left > 1 ? `${left} sleeps until home` : left === 1 ? 'one more sleep' : left === 0 ? 'home day' : 'Christmas Eve'}`;
       // An unwritten day falls back to the outfit's name as its title.
       $('cTitle').textContent = title || it.name;
       $('cText').textContent = text;
@@ -3592,7 +3683,7 @@
     }
     function updateWardButtons() {
       const look = getLook(), seen = store.get('seen', []);
-      const fresh = ITEMS.some((it) => (it.day || it.streak) && owns(it) && !seen.includes(it.id));
+      const fresh = ITEMS.some((it) => (it.day || it.streak || it.gift) && owns(it) && !seen.includes(it.id));
       for (const id of ['wardG', 'wardC']) {
         $(id).querySelector('svg').innerHTML = lookArt(look);
         $(id).querySelector('.dot').hidden = !fresh;
@@ -3759,6 +3850,7 @@
       loadNotes();
 
       $('calWall').addEventListener('click', (e) => { const d = e.target.closest('.door'); if (d) tapDoor(d); });
+      $('gift0').addEventListener('click', tapGift);
       $('toGame').addEventListener('click', () => { Snd.unlock(); setView('game', true); });
       $('toCal').addEventListener('click', () => { Snd.unlock(); setView('cal', true); });
       $('streakBtn').addEventListener('click', () => { Snd.unlock(); toggleStreakPop(); });
